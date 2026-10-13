@@ -27,6 +27,7 @@ properties:
       channelGroups:
         items:
           type: string
+        maxItems: 50
         minItems: 1
         type: array
         uniqueItems: true
@@ -113,6 +114,7 @@ properties:
           - status
           - type
           type: object
+        maxItems: 50
         type: array
         x-kubernetes-list-map-keys:
         - type

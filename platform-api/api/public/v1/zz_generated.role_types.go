@@ -12,6 +12,8 @@ type Role struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
+	// spec describes the permissions granted by this Role.
+
 	// +required
 	Spec RoleSpec `json:"spec"`
 }
@@ -24,14 +26,18 @@ type RoleList struct {
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty"`
 
+	// items is the list of Role objects.
+
 	// +optional
 	Items []Role `json:"items"`
 }
 
 // RoleSpec describes the permissions granted by a Role.
 type RoleSpec struct {
+	// permissions is the list of permission identifiers granted by this Role.
 
 	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=100
 	// +listType=set
 	// +required
 	Permissions []string `json:"permissions"`

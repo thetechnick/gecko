@@ -17,6 +17,8 @@ type Channel struct {
 	// +required
 	Spec ChannelSpec `json:"spec"`
 
+	// status contains observations about this Channel.
+
 	// +optional
 	Status ChannelStatus `json:"status,omitempty,omitzero"`
 }
@@ -40,20 +42,21 @@ type ChannelSpec struct {
 
 	// +required
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
 	InstallDefaultVersion string `json:"installDefaultVersion"`
 }
 
 // ChannelStatus contains observations made by the version-sync controller.
 type ChannelStatus struct {
-	// Conditions contains observations made by the version-sync controller.
-	// Individual condition types are private unless explicitly allowlisted by
-	// Orlop for exposure in public API responses.
+	// conditions contains observations about this Channel. Only a subset of
+	// condition types is exposed through the public API.
 
 	// +optional
 	// +listType=map
 	// +listMapKey=type
 	// +patchStrategy=merge
 	// +patchMergeKey=type
+	// +kubebuilder:validation:MaxItems=50
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
 

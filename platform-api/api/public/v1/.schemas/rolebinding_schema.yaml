@@ -64,10 +64,17 @@ properties:
           Role. APIGroup is explicit so references cannot silently cross API groups.
         properties:
           apiGroup:
+            maxLength: 253
+            minLength: 1
             type: string
           kind:
+            enum:
+            - Role
+            - PlatformRole
             type: string
           name:
+            maxLength: 253
+            minLength: 1
             type: string
         required:
         - apiGroup
@@ -75,6 +82,7 @@ properties:
         - name
         type: object
       subject:
+        maxLength: 320
         minLength: 1
         type: string
     required:

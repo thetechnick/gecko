@@ -13,6 +13,7 @@ type RoleBinding struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
+	// spec identifies the principal and role granted by this binding.
 	// +orlop:public
 	// +required
 	Spec RoleBindingSpec `json:"spec"`
@@ -26,6 +27,7 @@ type RoleBindingList struct {
 	// +optional
 	metav1.ListMeta `json:"metadata,omitempty"`
 
+	// items is the list of RoleBinding objects.
 	// +orlop:public
 	// +optional
 	Items []RoleBinding `json:"items"`
@@ -35,11 +37,14 @@ type RoleBindingList struct {
 //
 //nolint:kubeapilinter,geckoconventions // spec.conditions contains authorization requirements, not status conditions; only emitted Cedar is bounded.
 type RoleBindingSpec struct {
+	// subject is the email address of the principal (user or service account) being granted access.
 	// +orlop:public
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=320
 	// +required
 	Subject string `json:"subject"`
 
+	// roleRef identifies the Role or PlatformRole being granted.
 	// +orlop:public
 	// +required
 	RoleRef RoleRef `json:"roleRef"`
@@ -59,16 +64,24 @@ type RoleBindingSpec struct {
 // RoleRef identifies either a cluster-scoped PlatformRole or a namespaced
 // Role. APIGroup is explicit so references cannot silently cross API groups.
 type RoleRef struct {
+	// kind is the resource kind of the referenced role. Either "Role" or "PlatformRole".
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:Enum=Role;PlatformRole
 	Kind string `json:"kind"`
 
+	// name is the name of the referenced role.
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
 	Name string `json:"name"`
 
+	// apiGroup is the API group of the referenced role.
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
 	APIGroup string `json:"apiGroup"`
 }
 

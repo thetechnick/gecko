@@ -165,8 +165,7 @@ linters:
       # Exclusions are scoped to the specific files that contain existing
       # violations so that new violations in other files are still reported.
       # The affected files are: channel_types.go, cluster_types.go,
-      # controlplane_upgrade_policy_types.go, nodepool_types.go,
-      # platformrole_types.go, role_types.go, rolebinding_types.go,
+      # nodepool_types.go, platformrole_types.go, role_types.go, rolebinding_types.go,
       # version_types.go.
 
       # requirednoomitempty: +required fields with omitempty — the fix is to
@@ -191,7 +190,7 @@ linters:
       - linters:
           - geckoconventions
         text: 'scalarbounds: (string|numeric|slice|map|.byte.) field is missing'
-        path: 'api/private/v1/(channel|cluster|controlplane_upgrade_policy|nodepool|platformrole|role|rolebinding|version)_types\.go'
+        path: 'api/private/v1/(channel|cluster|nodepool|platformrole|role|rolebinding|version)_types\.go'
 
       # scalarbounds: pkg/authn and pkg/authz contain runtime plumbing structs,
       # not Kubernetes API objects — skip scalar bound checks there.

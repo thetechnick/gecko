@@ -135,7 +135,7 @@ CEL error messages MUST describe what the value must look like, not just that it
 Every admission hook runs synchronously on the critical path and affects all tenants.
 
 - **Only the platform-api database may be accessed.** Validators MUST NOT call any service outside the API server process — including Cincinnati, management clusters, or GCP APIs. The only permitted I/O is reading objects from the platform-api's own storage backend (PostgreSQL or Spanner). Information not already in that database MUST be mirrored there by a controller first.
-- **Local computation is fine.** String parsing, date arithmetic, recurrence rule evaluation, and similar in-process calculations are not a concern. The `ControlPlaneUpgradePolicy` maintenance window validator is a good example.
+- **Local computation is fine.** String parsing, date arithmetic, recurrence rule evaluation, and similar in-process calculations are not a concern. The `Cluster` maintenance window validator (`validateMaintenanceConfig`) is a good example.
 
 ---
 

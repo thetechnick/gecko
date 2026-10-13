@@ -43,6 +43,7 @@ type VersionSpec struct {
 
 	// +required
 	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=50
 	// +kubebuilder:validation:UniqueItems=true
 	// +listType=set
 	ChannelGroups []string `json:"channelGroups"`
@@ -57,6 +58,7 @@ type VersionStatus struct {
 	// +listMapKey=type
 	// +patchStrategy=merge
 	// +patchMergeKey=type
+	// +kubebuilder:validation:MaxItems=50
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
 

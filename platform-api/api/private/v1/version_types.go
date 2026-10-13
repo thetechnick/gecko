@@ -46,14 +46,16 @@ type VersionSpec struct {
 	// +orlop:public
 	// +required
 	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=50
 	// +kubebuilder:validation:UniqueItems=true
 	// +listType=set
 	ChannelGroups []string `json:"channelGroups"`
 
 	// ReleaseImage is the Cincinnati release payload used internally by Gecko.
-	// It is intentionally not exposed through the public API.
+	// Private API only — not exposed through the public API.
 	// +required
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=1024
 	ReleaseImage string `json:"releaseImage"`
 }
 
@@ -66,6 +68,7 @@ type VersionStatus struct {
 	// +listMapKey=type
 	// +patchStrategy=merge
 	// +patchMergeKey=type
+	// +kubebuilder:validation:MaxItems=50
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
 

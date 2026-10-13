@@ -20,11 +20,14 @@ properties:
   metadata:
     type: object
   spec:
-    description: RoleSpec describes the permissions granted by a Role.
+    description: spec describes the permissions granted by this Role.
     properties:
       permissions:
+        description: permissions is the list of permission identifiers granted by
+          this Role.
         items:
           type: string
+        maxItems: 100
         minItems: 1
         type: array
         x-kubernetes-list-type: set

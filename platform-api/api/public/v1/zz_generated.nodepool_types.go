@@ -140,11 +140,15 @@ type NodePoolReleaseSpec struct {
 	UpgradeStartTime *metav1.Time `json:"upgradeStartTime,omitempty"`
 }
 
+// NodePoolPlatformSpec defines platform-specific configuration for a NodePool.
 type NodePoolPlatformSpec struct {
+	// type specifies the infrastructure provider. Must be "GCP".
 
 	// +required
 	// +kubebuilder:validation:Enum=GCP
 	Type string `json:"type"`
+
+	// gcp specifies GCP-specific node pool configuration.
 
 	// +optional
 	GCP *GCPNodePoolPlatform `json:"gcp,omitempty"`
@@ -165,7 +169,7 @@ type GCPNodePoolPlatform struct {
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z0-9]+(-[a-z0-9]+)*$')",message="machineType must start and end with a lowercase letter or digit, and contain only lowercase letters, digits, and hyphens"
-	MachineType string `json:"machineType,omitempty"`
+	MachineType string `json:"machineType"`
 
 	// diskSizeGB specifies the size of the boot disk in gigabytes.
 	// Must be at least 20 GB for RHCOS images.
@@ -201,7 +205,7 @@ type GCPNodePoolPlatform struct {
 	// +kubebuilder:validation:MaxLength=63
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z]+(?:-[a-z0-9]+)*-[a-z]$')",message="zone must be in the form of region-zone (e.g., us-central1-a)"
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="zone is immutable"
-	Zone string `json:"zone,omitempty"`
+	Zone string `json:"zone"`
 
 	// subnet is the name of the subnet where node instances will be created.
 	// Must be a subnet within the VPC network specified in the HostedCluster's
@@ -215,7 +219,7 @@ type GCPNodePoolPlatform struct {
 	// +kubebuilder:validation:MaxLength=63
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')",message="subnet must be a valid GCP subnet name: start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and end with a letter or digit"
 	// +example="my-subnet"
-	Subnet string `json:"subnet,omitempty"`
+	Subnet string `json:"subnet"`
 
 	// provisioningModel specifies the provisioning model for node instances.
 	// Spot and Preemptible instances cost less but can be terminated by GCP with 30 seconds notice.
@@ -273,10 +277,8 @@ type GCPNodePoolPlatform struct {
 	NetworkTags []string `json:"networkTags,omitempty"`
 }
 
-// TaintSpec is as v1 Core but without TimeAdded.
-// https://github.com/kubernetes/kubernetes/blob/ed8cad1e80d096257921908a52ac69cf1f41a098/staging/src/k8s.io/api/core/v1/types.go#L3037-L3053
-// Validation replicates the same validation as the upstream https://github.com/kubernetes/kubernetes/blob/9a2a7537f035969a68e432b4cc276dbce8ce1735/pkg/util/taints/taints.go#L273.
-// See also https://kubernetes.io/docs/concepts/overview/working-with-objects/names/.
+// TaintSpec defines a Kubernetes node taint to propagate to nodes in the pool.
+// Mirrors the core v1 Taint type without TimeAdded.
 type TaintSpec struct {
 	// key is the taint key to be applied to a node.
 	//
@@ -336,6 +338,7 @@ type NodePoolStatus struct {
 	// +listMapKey=type
 	// +patchStrategy=merge
 	// +patchMergeKey=type
+	// +kubebuilder:validation:MaxItems=50
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 
 	// iamRequirements describes known worker IAM contracts. Incomplete means
@@ -349,6 +352,7 @@ type NodePoolStatus struct {
 	// NodePool. It does not advance merely because an upgrade was requested.
 
 	// +optional
+	// +kubebuilder:validation:MaxLength=63
 	Version string `json:"version,omitempty"`
 }
 

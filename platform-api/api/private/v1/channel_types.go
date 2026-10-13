@@ -19,6 +19,7 @@ type Channel struct {
 	// +required
 	Spec ChannelSpec `json:"spec"`
 
+	// status contains observations about this Channel.
 	// +orlop:public
 	// +optional
 	Status ChannelStatus `json:"status,omitempty,omitzero"`
@@ -40,6 +41,7 @@ type ChannelSpec struct {
 	// in this Channel's version catalog, for example 4.22 or 4.24. It is independent
 	// of fleet upgrade authorization and the advertised installation default.
 	// +required
+	// +kubebuilder:validation:MaxLength=63
 	// +kubebuilder:validation:Pattern=`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`
 	MinimumSupportedVersion string `json:"minimumSupportedVersion"`
 
@@ -50,11 +52,13 @@ type ChannelSpec struct {
 	// +orlop:public
 	// +required
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
 	InstallDefaultVersion string `json:"installDefaultVersion"`
 
 	// FleetMinorVersion is the major.minor release line approved for automatic
 	// fleet upgrades.
 	// +required
+	// +kubebuilder:validation:MaxLength=63
 	// +kubebuilder:validation:Pattern=`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`
 	FleetMinorVersion string `json:"fleetMinorVersion"`
 }
@@ -70,15 +74,15 @@ const ChannelDefaultVersionAvailable = "DefaultVersionAvailable"
 
 // ChannelStatus contains observations made by the version-sync controller.
 type ChannelStatus struct {
-	// Conditions contains observations made by the version-sync controller.
-	// Individual condition types are private unless explicitly allowlisted by
-	// Orlop for exposure in public API responses.
+	// conditions contains observations about this Channel. Only a subset of
+	// condition types is exposed through the public API.
 	// +orlop:public
 	// +optional
 	// +listType=map
 	// +listMapKey=type
 	// +patchStrategy=merge
 	// +patchMergeKey=type
+	// +kubebuilder:validation:MaxItems=50
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
 

@@ -123,9 +123,11 @@ properties:
             type: object
         type: object
       networking:
+        description: NetworkingSpec defines the network topology for the cluster.
         properties:
           clusterNetwork:
             items:
+              description: ClusterNetworkEntry is a single IP address pool for pods.
               properties:
                 cidr:
                   maxLength: 43
@@ -150,6 +152,7 @@ properties:
               rule: self == oldSelf
           machineNetwork:
             items:
+              description: MachineNetworkEntry is a single IP address pool for machines.
               properties:
                 cidr:
                   maxLength: 43
@@ -344,18 +347,24 @@ properties:
                     - message: providerID is immutable
                       rule: self == oldSelf
                   serviceAccountsRef:
+                    description: |-
+                      ServiceAccountsRef holds the Google Service Account email addresses required
+                      for the various operators running inside the hosted cluster.
                     properties:
                       cloudControllerEmail:
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: cloudControllerEmail is immutable
                           rule: self == oldSelf
                       controlPlaneEmail:
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: controlPlaneEmail is immutable
                           rule: self == oldSelf
                       imageRegistryEmail:
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: imageRegistryEmail is immutable
@@ -371,16 +380,19 @@ properties:
                             email (format: name@project.iam.gserviceaccount.com)'
                           rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                       networkEmail:
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: networkEmail is immutable
                           rule: self == oldSelf
                       nodePoolEmail:
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: nodePoolEmail is immutable
                           rule: self == oldSelf
                       storageEmail:
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: storageEmail is immutable
@@ -502,23 +514,25 @@ properties:
           - status
           - type
           type: object
+        maxItems: 50
         type: array
         x-kubernetes-list-map-keys:
         - type
         x-kubernetes-list-type: map
       controlPlaneUpgrade:
         description: |-
-          ControlPlaneUpgradeResult holds the control-plane-upgrade controller's decision
-          state. This field is read-only — populated by the control-plane-upgrade
-          controller only. The controller reads HostedClusterResult for feedback but
-          never writes it.
+          ControlPlaneUpgradeResult reports the control-plane version currently targeted
+          by an upgrade and its progress. This field is read-only and populated by the
+          platform only.
         properties:
           completedTime:
             format: date-time
             type: string
           failureMessage:
+            maxLength: 32768
             type: string
           failureReason:
+            maxLength: 1024
             type: string
           requestedTime:
             format: date-time
@@ -527,8 +541,10 @@ properties:
             enum:
             - automatic
             - customer
+            maxLength: 9
             type: string
           targetVersion:
+            maxLength: 63
             type: string
         type: object
       hostedClusterResult:

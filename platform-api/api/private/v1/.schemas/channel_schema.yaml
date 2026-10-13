@@ -27,6 +27,7 @@ properties:
         description: |-
           FleetMinorVersion is the major.minor release line approved for automatic
           fleet upgrades.
+        maxLength: 63
         pattern: ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
         type: string
       installDefaultVersion:
@@ -35,6 +36,7 @@ properties:
           It may be a major.minor release line or a complete semantic version,
           including a prerelease. Clients must explicitly provide release.version
           when creating a Cluster; this field does not supply an omitted version.
+        maxLength: 63
         minLength: 1
         type: string
       minimumSupportedVersion:
@@ -42,6 +44,7 @@ properties:
           MinimumSupportedVersion is the oldest major.minor release line included
           in this Channel's version catalog, for example 4.22 or 4.24. It is independent
           of fleet upgrade authorization and the advertised installation default.
+        maxLength: 63
         pattern: ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
         type: string
     required:
@@ -50,13 +53,12 @@ properties:
     - minimumSupportedVersion
     type: object
   status:
-    description: ChannelStatus contains observations made by the version-sync controller.
+    description: status contains observations about this Channel.
     properties:
       conditions:
         description: |-
-          Conditions contains observations made by the version-sync controller.
-          Individual condition types are private unless explicitly allowlisted by
-          Orlop for exposure in public API responses.
+          conditions contains observations about this Channel. Only a subset of
+          condition types is exposed through the public API.
         items:
           description: Condition contains details for one aspect of the current state
             of this API Resource.
@@ -111,6 +113,7 @@ properties:
           - status
           - type
           type: object
+        maxItems: 50
         type: array
         x-kubernetes-list-map-keys:
         - type

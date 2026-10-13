@@ -21,7 +21,7 @@ properties:
     description: spec defines the desired behavior of the Cluster.
     properties:
       dns:
-        description: DNSSpec specifies the DNS configuration for the cluster ingress.
+        description: dns configures optional DNS settings for the cluster ingress.
         properties:
           baseDomain:
             description: |-
@@ -205,6 +205,7 @@ properties:
               Currently only one entry is supported.
               This field is immutable.
             items:
+              description: ClusterNetworkEntry is a single IP address pool for pods.
               properties:
                 cidr:
                   description: cidr is the IP block address pool for the cluster itself.
@@ -239,6 +240,7 @@ properties:
               Currently only one entry or two for dual stack is supported.
               This field is immutable.
             items:
+              description: MachineNetworkEntry is a single IP address pool for machines.
               properties:
                 cidr:
                   description: cidr is the IP block address pool for machines within
@@ -371,7 +373,7 @@ properties:
                   rule: self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')
               projectID:
                 description: |-
-                  project is the GCP project ID.
+                  projectID is the GCP project ID.
                   A valid project ID must satisfy the following rules:
                     length: Must be between 6 and 30 characters, inclusive
                     characters: Only lowercase letters (`a-z`), digits (`0-9`), and hyphens (`-`) are allowed
@@ -412,10 +414,12 @@ properties:
                   description: GCPResourceLabel is a label applied to GCP resources.
                   properties:
                     key:
+                      description: key is the label key.
                       maxLength: 63
                       minLength: 1
                       type: string
                     value:
+                      description: value is the label value.
                       maxLength: 63
                       type: string
                   required:
@@ -528,7 +532,7 @@ properties:
                     properties:
                       cloudControllerEmail:
                         description: |-
-                          cloudController is the Google Service Account email for the Cloud Controller Manager
+                          cloudControllerEmail is the Google Service Account email for the Cloud Controller Manager
                           that manages LoadBalancer services and node lifecycle in the hosted cluster.
                           This GSA requires the following IAM roles:
                           - roles/compute.loadBalancerAdmin (Load Balancer Admin - for provisioning GCP load balancers)
@@ -540,13 +544,14 @@ properties:
                           This is a user-provided value referencing a pre-created Google Service Account.
                           Typically obtained from the output of `hypershift infra create gcp` which creates
                           the required service accounts with appropriate IAM roles and WIF bindings.
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: cloudControllerEmail is immutable
                           rule: self == oldSelf
                       controlPlaneEmail:
                         description: |-
-                          controlPlane is the Google Service Account email for the Control Plane Operator
+                          controlPlaneEmail is the Google Service Account email for the Control Plane Operator
                           that manages control plane infrastructure and resources.
                           This GSA requires the following IAM roles:
                           - roles/dns.admin (DNS Admin - for managing DNS records)
@@ -558,13 +563,14 @@ properties:
                           This is a user-provided value referencing a pre-created Google Service Account.
                           Typically obtained from the output of `hypershift infra create gcp` which creates
                           the required service accounts with appropriate IAM roles and WIF bindings.
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: controlPlaneEmail is immutable
                           rule: self == oldSelf
                       imageRegistryEmail:
                         description: |-
-                          imageRegistry is the Google Service Account email for the Image Registry Operator
+                          imageRegistryEmail is the Google Service Account email for the Image Registry Operator
                           that manages GCS storage for the internal container image registry.
                           This GSA requires the following IAM roles:
                           - roles/storage.admin (Storage Admin - for creating and managing GCS buckets and objects)
@@ -574,13 +580,14 @@ properties:
                           This is a user-provided value referencing a pre-created Google Service Account.
                           Typically obtained from the output of `hypershift infra create gcp` which creates
                           the required service accounts with appropriate IAM roles and WIF bindings.
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: imageRegistryEmail is immutable
                           rule: self == oldSelf
                       ingressEmail:
                         description: |-
-                          ingress is the Google Service Account email for the cluster Ingress Operator
+                          ingressEmail is the Google Service Account email for the cluster Ingress Operator
                           that publishes the default IngressController's *.apps Cloud DNS records.
                           This GSA requires the following IAM role:
                           - roles/dns.admin (DNS Admin - for managing records in the ingress managed zone)
@@ -601,7 +608,7 @@ properties:
                           rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                       networkEmail:
                         description: |-
-                          network is the Google Service Account email for the Cloud Network Config Controller
+                          networkEmail is the Google Service Account email for the Cloud Network Config Controller
                           that manages cloud-level network configurations (egress IPs, subnets).
                           This GSA requires the following IAM roles:
                           - roles/compute.instanceAdmin.v1 (Compute Instance Admin - for managing network interfaces)
@@ -612,13 +619,14 @@ properties:
                           This is a user-provided value referencing a pre-created Google Service Account.
                           Typically obtained from the output of `hypershift infra create gcp` which creates
                           the required service accounts with appropriate IAM roles and WIF bindings.
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: networkEmail is immutable
                           rule: self == oldSelf
                       nodePoolEmail:
                         description: |-
-                          nodePool is the Google Service Account email for CAPG controllers
+                          nodePoolEmail is the Google Service Account email for CAPG controllers
                           that manage NodePool infrastructure (VMs, networks, disks, etc.).
                           This GSA requires the following IAM roles:
                           - roles/compute.instanceAdmin.v1 (Compute Instance Admin v1)
@@ -630,13 +638,14 @@ properties:
                           This is a user-provided value referencing a pre-created Google Service Account.
                           Typically obtained from the output of `hypershift infra create gcp` which creates
                           the required service accounts with appropriate IAM roles and WIF bindings.
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: nodePoolEmail is immutable
                           rule: self == oldSelf
                       storageEmail:
                         description: |-
-                          storage is the Google Service Account email for the GCP PD CSI Driver
+                          storageEmail is the Google Service Account email for the GCP PD CSI Driver
                           that manages Persistent Disk storage operations (create, attach, delete volumes).
                           This GSA requires the following IAM roles:
                           - roles/compute.storageAdmin (Compute Storage Admin - for managing persistent disks)
@@ -649,6 +658,7 @@ properties:
                           This is a user-provided value referencing a pre-created Google Service Account.
                           Typically obtained from the output of `hypershift infra create gcp` which creates
                           the required service accounts with appropriate IAM roles and WIF bindings.
+                        maxLength: 85
                         type: string
                         x-kubernetes-validations:
                         - message: storageEmail is immutable
@@ -719,8 +729,8 @@ properties:
         - version
         type: object
       safeName:
-        description: SafeName is a private, immutable, DNS-safe name used for downstream
-          HyperShift resources.
+        description: safeName is a private, immutable, DNS-safe name used for downstream
+          resources.
         maxLength: 17
         pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
         type: string
@@ -751,6 +761,7 @@ properties:
     description: status is the most recently observed status of the Cluster.
     properties:
       conditions:
+        description: conditions represent the latest observed state of the Cluster.
         items:
           description: Condition contains details for one aspect of the current state
             of this API Resource.
@@ -805,74 +816,87 @@ properties:
           - status
           - type
           type: object
+        maxItems: 50
         type: array
         x-kubernetes-list-map-keys:
         - type
         x-kubernetes-list-type: map
       controlPlaneUpgrade:
-        description: ControlPlaneUpgrade is written by the control-plane-upgrade controller.
+        description: |-
+          controlPlaneUpgrade reports the control-plane version currently targeted by
+          an upgrade and its progress. Platform controllers write this field.
         properties:
           completedTime:
-            description: CompletedTime is when TargetVersion completed successfully.
+            description: completedTime is when targetVersion completed successfully.
             format: date-time
             type: string
           failureMessage:
-            description: FailureMessage is set when the upgrade to TargetVersion failed
+            description: failureMessage is set when the upgrade to targetVersion failed
               or stalled.
+            maxLength: 32768
             type: string
           failureReason:
-            description: FailureReason is set when the upgrade to TargetVersion failed
+            description: failureReason is set when the upgrade to targetVersion failed
               or stalled.
+            maxLength: 1024
             type: string
           requestedTime:
             description: |-
-              RequestedTime is when the control-plane-upgrade controller selected or
-              requested TargetVersion. It does not indicate that HyperShift has
-              accepted or begun rolling it out; ControlPlaneUpgradeProgressing reports
-              that separately.
+              requestedTime is when the platform selected or requested targetVersion.
+              It does not indicate that the control plane has accepted or begun rolling
+              it out; the ControlPlaneUpgradeProgressing condition reports that
+              separately.
             format: date-time
             type: string
           targetSource:
             description: |-
-              TargetSource records whether TargetVersion was selected automatically or
+              targetSource records whether targetVersion was selected automatically or
               requested by the customer.
             enum:
             - automatic
             - customer
+            maxLength: 9
             type: string
           targetVersion:
-            description: TargetVersion is the control-plane version currently selected
+            description: targetVersion is the control-plane version currently selected
               or requested.
+            maxLength: 63
             type: string
         type: object
       hostedClusterResult:
         description: HostedClusterResult is written by the hc-adapter.
         properties:
           apiEndpoint:
+            description: apiEndpoint is the API server endpoint URL of the hosted
+              cluster.
             type: string
           availableUpdates:
             description: |-
-              AvailableUpdates are the update targets advertised by HyperShift for the
+              availableUpdates are the update targets advertised by HyperShift for the
               HostedCluster's configured release channel. This is private HC feedback
-              used by Gecko controllers.
+              used by Gecko controllers. Private API only.
             items:
+              maxLength: 63
               type: string
+            maxItems: 256
             type: array
             x-kubernetes-list-type: set
           desiredVersion:
             description: |-
-              DesiredVersion is the release currently requested by the HostedCluster.
-              This is private HC feedback used by Gecko controllers.
+              desiredVersion is the release currently requested by the HostedCluster.
+              This is private HC feedback used by Gecko controllers. Private API only.
+            maxLength: 63
             type: string
           observedConditions:
             description: |-
-              ObservedConditions are HyperShift conditions normalized by the hc-controller
+              observedConditions are HyperShift conditions normalized by the hc-controller
               from raw HostedCluster feedback (upgrade readiness and ingress readiness). This field is recalculated
               in full on every reconciliation; a condition type absent from HostedCluster
               feedback is omitted rather than left stale. Consumers should treat an absent
               condition as unknown. This is private HC feedback used by Gecko controllers and is
               intentionally not exposed on the public API — see ControlPlaneUpgradeResult for
               the customer-facing upgrade conditions derived from this data.
+              Private API only.
             items:
               description: Condition contains details for one aspect of the current
                 state of this API Resource.
@@ -927,11 +951,14 @@ properties:
               - status
               - type
               type: object
+            maxItems: 100
             type: array
             x-kubernetes-list-map-keys:
             - type
             x-kubernetes-list-type: map
           version:
+            description: version is the currently running OpenShift version of the
+              hosted cluster.
             type: string
         type: object
       iamDispatch:
@@ -1212,8 +1239,12 @@ properties:
           Not exposed on the public API.
         properties:
           baseDomain:
+            description: baseDomain is the base domain assigned by the management
+              cluster for this hosted cluster.
             type: string
           managementClusterName:
+            description: managementClusterName is the name of the management cluster
+              selected for this hosted cluster.
             type: string
         type: object
       versionResolution:

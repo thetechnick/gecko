@@ -41,7 +41,7 @@ type ClusterList struct {
 
 // ClusterSpec defines the Cluster behavior.
 type ClusterSpec struct {
-	// SafeName is a private, immutable, DNS-safe name used for downstream HyperShift resources.
+	// safeName is a private, immutable, DNS-safe name used for downstream resources.
 	// +optional
 	// +kubebuilder:validation:MaxLength=17
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`
@@ -115,6 +115,7 @@ type ClusterSpec struct {
 	// +required
 	Networking NetworkingSpec `json:"networking"`
 
+	// dns configures optional DNS settings for the cluster ingress.
 	// +orlop:public
 	// +optional
 	DNS *DNSSpec `json:"dns,omitempty"`
@@ -136,7 +137,7 @@ type ClusterPlatformSpec struct {
 
 // GCPClusterPlatform defines the behavior of the GCP infrastructure provider.
 type GCPClusterPlatform struct {
-	// project is the GCP project ID.
+	// projectID is the GCP project ID.
 	// A valid project ID must satisfy the following rules:
 	//   length: Must be between 6 and 30 characters, inclusive
 	//   characters: Only lowercase letters (`a-z`), digits (`0-9`), and hyphens (`-`) are allowed
@@ -151,7 +152,7 @@ type GCPClusterPlatform struct {
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="projectID is immutable"
 	// +required
 	// +example="my-project"
-	ProjectID string `json:"projectID,omitempty"`
+	ProjectID string `json:"projectID"`
 
 	// region is the GCP region in which the cluster resides (e.g., us-central1, europe-west2).
 	// Must start with lowercase letters, contain exactly one hyphen, and end with digits.
@@ -164,7 +165,7 @@ type GCPClusterPlatform struct {
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="region is immutable"
 	// +required
 	// +example="us-central1"
-	Region string `json:"region,omitempty"`
+	Region string `json:"region"`
 
 	// network is the VPC network name.
 	//
@@ -175,7 +176,7 @@ type GCPClusterPlatform struct {
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')",message="network must be a valid GCP network name: start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and end with a letter or digit"
 	// +required
 	// +example="my-vpc-network"
-	Network string `json:"network,omitempty"`
+	Network string `json:"network"`
 
 	// subnet is the subnet name for Private Service Connect endpoints.
 	//
@@ -186,7 +187,7 @@ type GCPClusterPlatform struct {
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')",message="subnet must be a valid GCP subnet name: start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and end with a letter or digit"
 	// +required
 	// +example="my-subnet"
-	Subnet string `json:"subnet,omitempty"`
+	Subnet string `json:"subnet"`
 
 	// endpointAccess controls API endpoint accessibility for the HostedControlPlane.
 	// Allowed values: "Private", "PublicAndPrivate". Defaults to "Private".
@@ -254,7 +255,7 @@ type WorkloadIdentitySpec struct {
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z][a-z0-9-]{2,30}[a-z0-9]$')",message="poolID must start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and end with a letter or digit"
 	// +kubebuilder:validation:XValidation:rule="!self.startsWith('gcp-')", message="poolID cannot start with reserved prefix 'gcp-'"
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="poolID is immutable"
-	PoolID string `json:"poolID,omitempty"`
+	PoolID string `json:"poolID"`
 
 	// projectNumber is the numeric GCP project identifier for WIF configuration.
 	// This differs from the project ID and is required for workload identity pools.
@@ -270,7 +271,7 @@ type WorkloadIdentitySpec struct {
 	// +kubebuilder:validation:MaxLength=25
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[0-9]+$')",message="projectNumber must contain only digits"
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="projectNumber is immutable"
-	ProjectNumber string `json:"projectNumber,omitempty"`
+	ProjectNumber string `json:"projectNumber"`
 
 	// providerID is the workload identity provider identifier within the pool.
 	// This provider handles the token exchange between external and GCP identities.
@@ -290,7 +291,7 @@ type WorkloadIdentitySpec struct {
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z][a-z0-9-]{2,30}[a-z0-9]$')",message="providerID must start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and end with a letter or digit"
 	// +kubebuilder:validation:XValidation:rule="!self.startsWith('gcp-')", message="providerID cannot start with reserved prefix 'gcp-'"
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="providerID is immutable"
-	ProviderID string `json:"providerID,omitempty"`
+	ProviderID string `json:"providerID"`
 
 	// serviceAccountsEmails contains email addresses of various Google Service Accounts
 	// required to enable integrations for different controllers and operators.
@@ -301,8 +302,10 @@ type WorkloadIdentitySpec struct {
 	ServiceAccountsRef *ServiceAccountsRef `json:"serviceAccountsRef,omitempty"`
 }
 
+// ServiceAccountsRef holds the Google Service Account email addresses required
+// for the various operators running inside the hosted cluster.
 type ServiceAccountsRef struct {
-	// nodePool is the Google Service Account email for CAPG controllers
+	// nodePoolEmail is the Google Service Account email for CAPG controllers
 	// that manage NodePool infrastructure (VMs, networks, disks, etc.).
 	// This GSA requires the following IAM roles:
 	// - roles/compute.instanceAdmin.v1 (Compute Instance Admin v1)
@@ -317,10 +320,11 @@ type ServiceAccountsRef struct {
 	//
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="nodePoolEmail is immutable"
-	NodePoolEmail string `json:"nodePoolEmail,omitempty"`
+	NodePoolEmail string `json:"nodePoolEmail"`
 
-	// controlPlane is the Google Service Account email for the Control Plane Operator
+	// controlPlaneEmail is the Google Service Account email for the Control Plane Operator
 	// that manages control plane infrastructure and resources.
 	// This GSA requires the following IAM roles:
 	// - roles/dns.admin (DNS Admin - for managing DNS records)
@@ -335,10 +339,11 @@ type ServiceAccountsRef struct {
 	//
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="controlPlaneEmail is immutable"
-	ControlPlaneEmail string `json:"controlPlaneEmail,omitempty"`
+	ControlPlaneEmail string `json:"controlPlaneEmail"`
 
-	// cloudController is the Google Service Account email for the Cloud Controller Manager
+	// cloudControllerEmail is the Google Service Account email for the Cloud Controller Manager
 	// that manages LoadBalancer services and node lifecycle in the hosted cluster.
 	// This GSA requires the following IAM roles:
 	// - roles/compute.loadBalancerAdmin (Load Balancer Admin - for provisioning GCP load balancers)
@@ -353,10 +358,11 @@ type ServiceAccountsRef struct {
 	//
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="cloudControllerEmail is immutable"
-	CloudControllerEmail string `json:"cloudControllerEmail,omitempty"`
+	CloudControllerEmail string `json:"cloudControllerEmail"`
 
-	// storage is the Google Service Account email for the GCP PD CSI Driver
+	// storageEmail is the Google Service Account email for the GCP PD CSI Driver
 	// that manages Persistent Disk storage operations (create, attach, delete volumes).
 	// This GSA requires the following IAM roles:
 	// - roles/compute.storageAdmin (Compute Storage Admin - for managing persistent disks)
@@ -372,10 +378,11 @@ type ServiceAccountsRef struct {
 	//
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="storageEmail is immutable"
-	StorageEmail string `json:"storageEmail,omitempty"`
+	StorageEmail string `json:"storageEmail"`
 
-	// imageRegistry is the Google Service Account email for the Image Registry Operator
+	// imageRegistryEmail is the Google Service Account email for the Image Registry Operator
 	// that manages GCS storage for the internal container image registry.
 	// This GSA requires the following IAM roles:
 	// - roles/storage.admin (Storage Admin - for creating and managing GCS buckets and objects)
@@ -388,10 +395,11 @@ type ServiceAccountsRef struct {
 	//
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="imageRegistryEmail is immutable"
-	ImageRegistryEmail string `json:"imageRegistryEmail,omitempty"`
+	ImageRegistryEmail string `json:"imageRegistryEmail"`
 
-	// network is the Google Service Account email for the Cloud Network Config Controller
+	// networkEmail is the Google Service Account email for the Cloud Network Config Controller
 	// that manages cloud-level network configurations (egress IPs, subnets).
 	// This GSA requires the following IAM roles:
 	// - roles/compute.instanceAdmin.v1 (Compute Instance Admin - for managing network interfaces)
@@ -405,10 +413,11 @@ type ServiceAccountsRef struct {
 	//
 	// +orlop:public
 	// +required
+	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="networkEmail is immutable"
-	NetworkEmail string `json:"networkEmail,omitempty"`
+	NetworkEmail string `json:"networkEmail"`
 
-	// ingress is the Google Service Account email for the cluster Ingress Operator
+	// ingressEmail is the Google Service Account email for the cluster Ingress Operator
 	// that publishes the default IngressController's *.apps Cloud DNS records.
 	// This GSA requires the following IAM role:
 	// - roles/dns.admin (DNS Admin - for managing records in the ingress managed zone)
@@ -430,11 +439,13 @@ type ServiceAccountsRef struct {
 
 // GCPResourceLabel is a label applied to GCP resources.
 type GCPResourceLabel struct {
+	// key is the label key.
 	// +orlop:public
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=63
 	Key string `json:"key"`
+	// value is the label value.
 	// +orlop:public
 	// +optional
 	// +kubebuilder:validation:MaxLength=63
@@ -472,6 +483,7 @@ type ClusterReleaseSpec struct {
 	ChannelGroup string `json:"channelGroup"`
 }
 
+// NetworkingSpec defines the network topology for the cluster.
 type NetworkingSpec struct {
 	// machineNetwork is the list of IP address pools for machines.
 	// This might be used among other things to generate appropriate networking security groups in some clouds providers.
@@ -524,6 +536,7 @@ type NetworkingSpec struct {
 	NetworkType string `json:"networkType,omitempty"`
 }
 
+// MachineNetworkEntry is a single IP address pool for machines.
 type MachineNetworkEntry struct {
 	// cidr is the IP block address pool for machines within the cluster.
 	// +orlop:public
@@ -533,6 +546,7 @@ type MachineNetworkEntry struct {
 	CIDR string `json:"cidr"`
 }
 
+// ClusterNetworkEntry is a single IP address pool for pods.
 type ClusterNetworkEntry struct {
 	// cidr is the IP block address pool for the cluster itself.
 	// +orlop:public
@@ -563,17 +577,19 @@ type DNSSpec struct {
 	// +kubebuilder:validation:XValidation:rule=`oldSelf == "" || self == oldSelf`, message="baseDomain is immutable"
 	// +kubebuilder:validation:MaxLength=253
 	// +required
-	BaseDomain string `json:"baseDomain,omitempty"`
+	BaseDomain string `json:"baseDomain"`
 }
 
 // ClusterStatus is written by controllers only.
 type ClusterStatus struct {
+	// conditions represent the latest observed state of the Cluster.
 	// +orlop:public
 	// +optional
 	// +listType=map
 	// +listMapKey=type
 	// +patchStrategy=merge
 	// +patchMergeKey=type
+	// +kubebuilder:validation:MaxItems=50
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 
 	// iamDispatch retains private target-bound dispatch authority across retries.
@@ -602,7 +618,8 @@ type ClusterStatus struct {
 	// +optional
 	VersionResolution *VersionResolutionResult `json:"versionResolution,omitempty"`
 
-	// ControlPlaneUpgrade is written by the control-plane-upgrade controller.
+	// controlPlaneUpgrade reports the control-plane version currently targeted by
+	// an upgrade and its progress. Platform controllers write this field.
 	// +orlop:public
 	// +optional
 	ControlPlaneUpgrade *ControlPlaneUpgradeResult `json:"controlPlaneUpgrade,omitempty"`
@@ -610,8 +627,10 @@ type ClusterStatus struct {
 
 // PlacementResult holds the placement controller's output.
 type PlacementResult struct {
+	// managementClusterName is the name of the management cluster selected for this hosted cluster.
 	// +optional
 	ManagementClusterName string `json:"managementClusterName,omitempty"`
+	// baseDomain is the base domain assigned by the management cluster for this hosted cluster.
 	// +optional
 	BaseDomain string `json:"baseDomain,omitempty"`
 }
@@ -637,68 +656,78 @@ type VersionResolutionResult struct {
 // HostedClusterResult holds the hc-adapter's output from ManifestWork status feedback.
 // This field is read-only — populated by the hc-adapter only.
 type HostedClusterResult struct {
+	// apiEndpoint is the API server endpoint URL of the hosted cluster.
 	// +orlop:public
 	// +optional
 	APIEndpoint string `json:"apiEndpoint,omitempty"`
+	// version is the currently running OpenShift version of the hosted cluster.
 	// +orlop:public
 	// +optional
 	Version string `json:"version,omitempty"`
-	// DesiredVersion is the release currently requested by the HostedCluster.
-	// This is private HC feedback used by Gecko controllers.
+	// desiredVersion is the release currently requested by the HostedCluster.
+	// This is private HC feedback used by Gecko controllers. Private API only.
 	// +optional
+	// +kubebuilder:validation:MaxLength=63
 	DesiredVersion string `json:"desiredVersion,omitempty"`
-	// AvailableUpdates are the update targets advertised by HyperShift for the
+	// availableUpdates are the update targets advertised by HyperShift for the
 	// HostedCluster's configured release channel. This is private HC feedback
-	// used by Gecko controllers.
+	// used by Gecko controllers. Private API only.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:MaxItems=256
+	// +kubebuilder:validation:items:MaxLength=63
 	AvailableUpdates []string `json:"availableUpdates,omitempty"`
-	// ObservedConditions are HyperShift conditions normalized by the hc-controller
+	// observedConditions are HyperShift conditions normalized by the hc-controller
 	// from raw HostedCluster feedback (upgrade readiness and ingress readiness). This field is recalculated
 	// in full on every reconciliation; a condition type absent from HostedCluster
 	// feedback is omitted rather than left stale. Consumers should treat an absent
 	// condition as unknown. This is private HC feedback used by Gecko controllers and is
 	// intentionally not exposed on the public API — see ControlPlaneUpgradeResult for
 	// the customer-facing upgrade conditions derived from this data.
+	// Private API only.
 	// +optional
 	// +listType=map
 	// +listMapKey=type
+	// +kubebuilder:validation:MaxItems=100
 	ObservedConditions []metav1.Condition `json:"observedConditions,omitempty"`
 }
 
-// ControlPlaneUpgradeResult holds the control-plane-upgrade controller's decision
-// state. This field is read-only — populated by the control-plane-upgrade
-// controller only. The controller reads HostedClusterResult for feedback but
-// never writes it.
+// ControlPlaneUpgradeResult reports the control-plane version currently targeted
+// by an upgrade and its progress. This field is read-only and populated by the
+// platform only.
 type ControlPlaneUpgradeResult struct {
-	// TargetVersion is the control-plane version currently selected or requested.
+	// targetVersion is the control-plane version currently selected or requested.
 	// +orlop:public
 	// +optional
+	// +kubebuilder:validation:MaxLength=63
 	TargetVersion string `json:"targetVersion,omitempty"`
-	// TargetSource records whether TargetVersion was selected automatically or
+	// targetSource records whether targetVersion was selected automatically or
 	// requested by the customer.
 	// +orlop:public
 	// +optional
+	// +kubebuilder:validation:MaxLength=9
 	// +kubebuilder:validation:Enum=automatic;customer
 	TargetSource string `json:"targetSource,omitempty"`
-	// RequestedTime is when the control-plane-upgrade controller selected or
-	// requested TargetVersion. It does not indicate that HyperShift has
-	// accepted or begun rolling it out; ControlPlaneUpgradeProgressing reports
-	// that separately.
+	// requestedTime is when the platform selected or requested targetVersion.
+	// It does not indicate that the control plane has accepted or begun rolling
+	// it out; the ControlPlaneUpgradeProgressing condition reports that
+	// separately.
 	// +orlop:public
 	// +optional
 	RequestedTime *metav1.Time `json:"requestedTime,omitempty"`
-	// CompletedTime is when TargetVersion completed successfully.
+	// completedTime is when targetVersion completed successfully.
 	// +orlop:public
 	// +optional
 	CompletedTime *metav1.Time `json:"completedTime,omitempty"`
-	// FailureReason is set when the upgrade to TargetVersion failed or stalled.
+	// failureReason is set when the upgrade to targetVersion failed or stalled.
 	// +orlop:public
 	// +optional
+	// +kubebuilder:validation:MaxLength=1024
 	FailureReason string `json:"failureReason,omitempty"`
-	// FailureMessage is set when the upgrade to TargetVersion failed or stalled.
+	// failureMessage is set when the upgrade to targetVersion failed or stalled.
 	// +orlop:public
 	// +optional
+	// +kubebuilder:validation:MaxLength=32768
 	FailureMessage string `json:"failureMessage,omitempty"`
 }
 

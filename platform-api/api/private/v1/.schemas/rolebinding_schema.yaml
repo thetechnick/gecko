@@ -21,7 +21,7 @@ properties:
   metadata:
     type: object
   spec:
-    description: RoleBindingSpec identifies the principal and role granted in a namespace.
+    description: spec identifies the principal and role granted by this binding.
     properties:
       conditions:
         description: |-
@@ -70,15 +70,24 @@ properties:
         type: array
         x-kubernetes-list-type: atomic
       roleRef:
-        description: |-
-          RoleRef identifies either a cluster-scoped PlatformRole or a namespaced
-          Role. APIGroup is explicit so references cannot silently cross API groups.
+        description: roleRef identifies the Role or PlatformRole being granted.
         properties:
           apiGroup:
+            description: apiGroup is the API group of the referenced role.
+            maxLength: 253
+            minLength: 1
             type: string
           kind:
+            description: kind is the resource kind of the referenced role. Either
+              "Role" or "PlatformRole".
+            enum:
+            - Role
+            - PlatformRole
             type: string
           name:
+            description: name is the name of the referenced role.
+            maxLength: 253
+            minLength: 1
             type: string
         required:
         - apiGroup
@@ -86,6 +95,9 @@ properties:
         - name
         type: object
       subject:
+        description: subject is the email address of the principal (user or service
+          account) being granted access.
+        maxLength: 320
         minLength: 1
         type: string
     required:
