@@ -95,12 +95,12 @@ func TestClusterReleaseCatalogAdmission(t *testing.T) {
 
 	cluster := testCluster("customer-project", "example-cluster", "us-central1")
 	cluster.Spec.Platform.GCP = &privatev1.GCPClusterPlatform{
-		ProjectID: "customer-project", Region: "us-central1", Network: "network", Subnet: "subnet",
+		ProjectID: "customer-project", Region: "us-central1", Network: "network", PrivateServiceConnectSubnet: "subnet",
 		WorkloadIdentity: privatev1.WorkloadIdentitySpec{PoolID: "pool", ProjectNumber: "123456789", ProviderID: "provider",
-			ServiceAccountsRef: &privatev1.ServiceAccountsRef{
-				NodePoolEmail: "nodepool@example.iam.gserviceaccount.com", ControlPlaneEmail: "control@example.iam.gserviceaccount.com",
-				CloudControllerEmail: "cloud@example.iam.gserviceaccount.com", StorageEmail: "storage@example.iam.gserviceaccount.com",
-				ImageRegistryEmail: "registry@example.iam.gserviceaccount.com", NetworkEmail: "network@example.iam.gserviceaccount.com",
+			ServiceAccountsEmails: &privatev1.ServiceAccountsEmails{
+				NodePoolEmail: "nodepool@customer-project.iam.gserviceaccount.com", ControlPlaneEmail: "control@customer-project.iam.gserviceaccount.com",
+				CloudControllerEmail: "cloudcontroller@customer-project.iam.gserviceaccount.com", StorageEmail: "storage@customer-project.iam.gserviceaccount.com",
+				ImageRegistryEmail: "registry@customer-project.iam.gserviceaccount.com", NetworkEmail: "network@customer-project.iam.gserviceaccount.com",
 			}},
 	}
 	cluster.Spec.Release = privatev1.ClusterReleaseSpec{Version: "4.22.14", ChannelGroup: "stable"}
@@ -180,13 +180,13 @@ func TestClusterReleaseCatalogAdmission(t *testing.T) {
 				"platform": map[string]interface{}{
 					"type": "GCP",
 					"gcp": map[string]interface{}{
-						"projectID": "customer-project", "region": "us-central1", "network": "network", "subnet": "subnet",
+						"projectID": "customer-project", "region": "us-central1", "network": "network", "privateServiceConnectSubnet": "subnet",
 						"workloadIdentity": map[string]interface{}{
 							"poolID": "pool", "projectNumber": "123456789", "providerID": "provider",
-							"serviceAccountsRef": map[string]string{
-								"nodePoolEmail": "nodepool@example.iam.gserviceaccount.com", "controlPlaneEmail": "control@example.iam.gserviceaccount.com",
-								"cloudControllerEmail": "cloud@example.iam.gserviceaccount.com", "storageEmail": "storage@example.iam.gserviceaccount.com",
-								"imageRegistryEmail": "registry@example.iam.gserviceaccount.com", "networkEmail": "network@example.iam.gserviceaccount.com",
+							"serviceAccountsEmails": map[string]string{
+								"nodePoolEmail": "nodepool@customer-project.iam.gserviceaccount.com", "controlPlaneEmail": "control@customer-project.iam.gserviceaccount.com",
+								"cloudControllerEmail": "cloudcontroller@customer-project.iam.gserviceaccount.com", "storageEmail": "storage@customer-project.iam.gserviceaccount.com",
+								"imageRegistryEmail": "registry@customer-project.iam.gserviceaccount.com", "networkEmail": "network@customer-project.iam.gserviceaccount.com",
 							},
 						},
 					},

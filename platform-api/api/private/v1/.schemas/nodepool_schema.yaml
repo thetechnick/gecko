@@ -134,6 +134,9 @@ properties:
                     - Must start with lowercase letter
                     - Cannot end with hyphen
                 items:
+                  maxLength: 63
+                  minLength: 1
+                  pattern: ^[a-z]([-a-z0-9]*[a-z0-9])?$
                   type: string
                 maxItems: 64
                 minItems: 1
@@ -177,14 +180,35 @@ properties:
                   description: GCPResourceLabel is a label applied to GCP resources.
                   properties:
                     key:
-                      description: key is the label key.
+                      description: |-
+                        key is the label key. It must start with a lowercase letter, contain only
+                        lowercase letters, digits, underscores, or hyphens, end with a lowercase
+                        letter or digit, and be 1-63 characters long. The 'goog' prefix is reserved
+                        by GCP for system labels, with the exception of 'goog-partner-solution'.
+                        See https://cloud.google.com/compute/docs/labeling-resources for GCP label requirements.
                       maxLength: 63
                       minLength: 1
                       type: string
+                      x-kubernetes-validations:
+                      - message: key must start with a lowercase letter, contain only
+                          lowercase letters, digits, underscores, or hyphens, and
+                          end with a letter or digit
+                        rule: self.matches('^[a-z]([_a-z0-9-]{0,61}[a-z0-9])?$')
+                      - message: 'label keys starting with the reserved ''goog'' prefix
+                          are not allowed (exception: ''goog-partner-solution'')'
+                        rule: '!self.startsWith(''goog'') || self == ''goog-partner-solution'''
                     value:
-                      description: value is the label value.
+                      description: |-
+                        value is the label value. It may be empty. If non-empty, it must start with
+                        a lowercase letter, contain only lowercase letters, digits, underscores, or
+                        hyphens, end with a lowercase letter or digit, and be at most 63 characters long.
                       maxLength: 63
                       type: string
+                      x-kubernetes-validations:
+                      - message: value must be empty or start with a lowercase letter,
+                          contain only lowercase letters, digits, underscores, or
+                          hyphens, and end with a lowercase letter or digit
+                        rule: self.matches('^$|^[a-z]([_a-z0-9-]{0,61}[a-z0-9])?$')
                   required:
                   - key
                   type: object

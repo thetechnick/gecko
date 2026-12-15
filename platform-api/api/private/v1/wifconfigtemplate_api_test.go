@@ -188,7 +188,7 @@ func TestClusterIAMPublicPatchAPI(t *testing.T) {
 	email := func(component string) string {
 		return "iam-new-1-" + component + "@customer-project.iam.gserviceaccount.com"
 	}
-	gcp.WorkloadIdentity.ServiceAccountsRef = &publicv1.ServiceAccountsRef{NodePoolEmail: email("nodepool-mgmt"), ControlPlaneEmail: email("ctrlplane-op"), CloudControllerEmail: email("cloud-controller"), StorageEmail: email("gcp-pd-csi"), ImageRegistryEmail: email("image-registry"), NetworkEmail: email("cloud-network")}
+	gcp.WorkloadIdentity.ServiceAccountsEmails = &publicv1.ServiceAccountsEmails{NodePoolEmail: email("nodepool-mgmt"), ControlPlaneEmail: email("ctrlplane-op"), CloudControllerEmail: email("cloud-controller"), StorageEmail: email("gcp-pd-csi"), ImageRegistryEmail: email("image-registry"), NetworkEmail: email("cloud-network")}
 	gcp.IAM = &publicv1.ClusterIAMSpec{WorkerServiceAccount: "123456789012-compute@developer.gserviceaccount.com", TemplateApplications: []publicv1.WIFConfigTemplateReference{{Name: ref.Name, UID: ref.UID, Digest: ref.Digest}}}
 	privateObj, err := converter.PublicToPrivate(&publicCluster, nil)
 	if err != nil {

@@ -48,7 +48,7 @@ func (c *Cluster) ValidateCreate(ctx context.Context) error {
 	if err := c.validateSlug(nil); err != nil {
 		return err
 	}
-	if err := c.validateIngressEmail(); err != nil {
+	if err := c.validateServiceAccountEmails(nil); err != nil {
 		return err
 	}
 	if err := c.validateCreateRelease(ctx); err != nil {
@@ -123,7 +123,7 @@ func (c *Cluster) ValidateUpdate(ctx context.Context, oldObj runtime.Object) err
 		if c.Spec.SafeName != DefaultSafeName(c.Name, c.UID) {
 			return fmt.Errorf("spec.safeName must be the default safe name for metadata.name")
 		}
-		if err := c.validateIngressEmail(); err != nil {
+		if err := c.validateServiceAccountEmails(oldCluster); err != nil {
 			return err
 		}
 		return c.validateMaintenanceConfig(enforceSchedulingLimits)
@@ -131,7 +131,7 @@ func (c *Cluster) ValidateUpdate(ctx context.Context, oldObj runtime.Object) err
 	if c.Spec.SafeName != oldCluster.Spec.SafeName {
 		return fmt.Errorf("spec.safeName is immutable")
 	}
-	if err := c.validateIngressEmail(); err != nil {
+	if err := c.validateServiceAccountEmails(oldCluster); err != nil {
 		return err
 	}
 	return c.validateMaintenanceConfig(enforceSchedulingLimits)
@@ -147,22 +147,57 @@ func (c *Cluster) validateInfraIDUniqueness(ctx context.Context, old *Cluster) e
 	return nil
 }
 
-// validateIngressEmail verifies that a configured ingress service account
+// validateServiceAccountEmails verifies that every configured service account
 // belongs to the cluster's GCP project, matching HyperShift's API validation.
-func (c *Cluster) validateIngressEmail() error {
+// The emails and project are immutable, so an update only revalidates values it
+// changes; clusters accepted before this check keep accepting unrelated writes
+// such as controller status updates. A nil old object means the Cluster is
+// being created.
+func (c *Cluster) validateServiceAccountEmails(old *Cluster) error {
 	gcp := c.Spec.Platform.GCP
-	if gcp == nil || gcp.WorkloadIdentity.ServiceAccountsRef == nil {
+	if gcp == nil || gcp.WorkloadIdentity.ServiceAccountsEmails == nil {
 		return nil
 	}
-	email := gcp.WorkloadIdentity.ServiceAccountsRef.IngressEmail
-	if email == nil || *email == "" {
-		return nil
+	oldEmails, oldProject := map[string]string{}, ""
+	if old != nil && old.Spec.Platform.GCP != nil {
+		oldProject = old.Spec.Platform.GCP.ProjectID
+		oldEmails = serviceAccountEmails(old.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails)
 	}
 	suffix := "@" + gcp.ProjectID + ".iam.gserviceaccount.com"
-	if !strings.HasSuffix(*email, suffix) {
-		return fmt.Errorf("spec.platform.gcp.workloadIdentity.serviceAccountsRef.ingressEmail must belong to project %q", gcp.ProjectID)
+	for _, field := range serviceAccountEmailFields {
+		email := serviceAccountEmails(gcp.WorkloadIdentity.ServiceAccountsEmails)[field]
+		if email == "" || strings.HasSuffix(email, suffix) {
+			continue
+		}
+		if old != nil && oldProject == gcp.ProjectID && oldEmails[field] == email {
+			continue
+		}
+		return fmt.Errorf("spec.platform.gcp.workloadIdentity.serviceAccountsEmails.%s must belong to project %q", field, gcp.ProjectID)
 	}
 	return nil
+}
+
+var serviceAccountEmailFields = []string{
+	"nodePoolEmail", "controlPlaneEmail", "cloudControllerEmail",
+	"storageEmail", "imageRegistryEmail", "networkEmail", "ingressEmail",
+}
+
+func serviceAccountEmails(refs *ServiceAccountsEmails) map[string]string {
+	if refs == nil {
+		return nil
+	}
+	emails := map[string]string{
+		"nodePoolEmail":        refs.NodePoolEmail,
+		"controlPlaneEmail":    refs.ControlPlaneEmail,
+		"cloudControllerEmail": refs.CloudControllerEmail,
+		"storageEmail":         refs.StorageEmail,
+		"imageRegistryEmail":   refs.ImageRegistryEmail,
+		"networkEmail":         refs.NetworkEmail,
+	}
+	if refs.IngressEmail != nil {
+		emails["ingressEmail"] = *refs.IngressEmail
+	}
+	return emails
 }
 
 // validateSlug enforces the slug lifecycle: empty at creation, backfilled by

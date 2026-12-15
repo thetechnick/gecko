@@ -20,7 +20,7 @@ import (
 
 func clusterWithIngressEmail(clusterID, email string) *privatev1.Cluster {
 	cluster := buildReadyCluster(clusterID, "4.15.0")
-	cluster.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsRef = &privatev1.ServiceAccountsRef{
+	cluster.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails = &privatev1.ServiceAccountsEmails{
 		IngressEmail: &email,
 	}
 	return cluster

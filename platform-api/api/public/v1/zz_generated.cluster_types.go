@@ -158,16 +158,16 @@ type GCPClusterPlatform struct {
 	// +example="my-vpc-network"
 	Network string `json:"network"`
 
-	// subnet is the subnet name for Private Service Connect endpoints.
+	// privateServiceConnectSubnet is the subnet name for Private Service Connect endpoints.
 	//
 
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="subnet is immutable"
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="privateServiceConnectSubnet is immutable"
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=63
-	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')",message="subnet must be a valid GCP subnet name: start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and end with a letter or digit"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')",message="privateServiceConnectSubnet must be a valid GCP subnet name: start with a lowercase letter, contain only lowercase letters, digits, or hyphens, and end with a letter or digit"
 	// +required
 	// +example="my-subnet"
-	Subnet string `json:"subnet"`
+	PrivateServiceConnectSubnet string `json:"privateServiceConnectSubnet"`
 
 	// endpointAccess controls API endpoint accessibility for the HostedControlPlane.
 	// Allowed values: "Private", "PublicAndPrivate". Defaults to "Private".
@@ -279,12 +279,12 @@ type WorkloadIdentitySpec struct {
 	//
 
 	// +required
-	ServiceAccountsRef *ServiceAccountsRef `json:"serviceAccountsRef,omitempty"`
+	ServiceAccountsEmails *ServiceAccountsEmails `json:"serviceAccountsEmails,omitempty"`
 }
 
-// ServiceAccountsRef holds the Google Service Account email addresses required
+// ServiceAccountsEmails holds the Google Service Account email addresses required
 // for the various operators running inside the hosted cluster.
-type ServiceAccountsRef struct {
+type ServiceAccountsEmails struct {
 	// nodePoolEmail is the Google Service Account email for CAPG controllers
 	// that manage NodePool infrastructure (VMs, networks, disks, etc.).
 	// This GSA requires the following IAM roles:
@@ -300,8 +300,10 @@ type ServiceAccountsRef struct {
 	//
 
 	// +required
+	// +kubebuilder:validation:MinLength=37
 	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="nodePoolEmail is immutable"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\\\.iam\\\\.gserviceaccount\\\\.com$')",message="nodePoolEmail must be a valid GCP service account email (format: name@project.iam.gserviceaccount.com)"
 	NodePoolEmail string `json:"nodePoolEmail"`
 
 	// controlPlaneEmail is the Google Service Account email for the Control Plane Operator
@@ -319,8 +321,10 @@ type ServiceAccountsRef struct {
 	//
 
 	// +required
+	// +kubebuilder:validation:MinLength=37
 	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="controlPlaneEmail is immutable"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\\\.iam\\\\.gserviceaccount\\\\.com$')",message="controlPlaneEmail must be a valid GCP service account email (format: name@project.iam.gserviceaccount.com)"
 	ControlPlaneEmail string `json:"controlPlaneEmail"`
 
 	// cloudControllerEmail is the Google Service Account email for the Cloud Controller Manager
@@ -338,8 +342,10 @@ type ServiceAccountsRef struct {
 	//
 
 	// +required
+	// +kubebuilder:validation:MinLength=37
 	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="cloudControllerEmail is immutable"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\\\.iam\\\\.gserviceaccount\\\\.com$')",message="cloudControllerEmail must be a valid GCP service account email (format: name@project.iam.gserviceaccount.com)"
 	CloudControllerEmail string `json:"cloudControllerEmail"`
 
 	// storageEmail is the Google Service Account email for the GCP PD CSI Driver
@@ -358,8 +364,10 @@ type ServiceAccountsRef struct {
 	//
 
 	// +required
+	// +kubebuilder:validation:MinLength=37
 	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="storageEmail is immutable"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\\\.iam\\\\.gserviceaccount\\\\.com$')",message="storageEmail must be a valid GCP service account email (format: name@project.iam.gserviceaccount.com)"
 	StorageEmail string `json:"storageEmail"`
 
 	// imageRegistryEmail is the Google Service Account email for the Image Registry Operator
@@ -375,8 +383,10 @@ type ServiceAccountsRef struct {
 	//
 
 	// +required
+	// +kubebuilder:validation:MinLength=37
 	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="imageRegistryEmail is immutable"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\\\.iam\\\\.gserviceaccount\\\\.com$')",message="imageRegistryEmail must be a valid GCP service account email (format: name@project.iam.gserviceaccount.com)"
 	ImageRegistryEmail string `json:"imageRegistryEmail"`
 
 	// networkEmail is the Google Service Account email for the Cloud Network Config Controller
@@ -393,8 +403,10 @@ type ServiceAccountsRef struct {
 	//
 
 	// +required
+	// +kubebuilder:validation:MinLength=37
 	// +kubebuilder:validation:MaxLength=85
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="networkEmail is immutable"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\\\.iam\\\\.gserviceaccount\\\\.com$')",message="networkEmail must be a valid GCP service account email (format: name@project.iam.gserviceaccount.com)"
 	NetworkEmail string `json:"networkEmail"`
 
 	// ingressEmail is the Google Service Account email for the cluster Ingress Operator
@@ -419,16 +431,25 @@ type ServiceAccountsRef struct {
 
 // GCPResourceLabel is a label applied to GCP resources.
 type GCPResourceLabel struct {
-	// key is the label key.
+	// key is the label key. It must start with a lowercase letter, contain only
+	// lowercase letters, digits, underscores, or hyphens, end with a lowercase
+	// letter or digit, and be 1-63 characters long. The 'goog' prefix is reserved
+	// by GCP for system labels, with the exception of 'goog-partner-solution'.
+	// See https://cloud.google.com/compute/docs/labeling-resources for GCP label requirements.
 
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z]([_a-z0-9-]{0,61}[a-z0-9])?$')",message="key must start with a lowercase letter, contain only lowercase letters, digits, underscores, or hyphens, and end with a letter or digit"
+	// +kubebuilder:validation:XValidation:rule="!self.startsWith('goog') || self == 'goog-partner-solution'",message="label keys starting with the reserved 'goog' prefix are not allowed (exception: 'goog-partner-solution')"
 	Key string `json:"key"`
-	// value is the label value.
+	// value is the label value. It may be empty. If non-empty, it must start with
+	// a lowercase letter, contain only lowercase letters, digits, underscores, or
+	// hyphens, end with a lowercase letter or digit, and be at most 63 characters long.
 
 	// +optional
 	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:XValidation:rule="self.matches('^$|^[a-z]([_a-z0-9-]{0,61}[a-z0-9])?$')",message="value must be empty or start with a lowercase letter, contain only lowercase letters, digits, underscores, or hyphens, and end with a lowercase letter or digit"
 	Value string `json:"value,omitempty"`
 }
 
@@ -474,7 +495,6 @@ type NetworkingSpec struct {
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="machineNetwork is immutable and cannot be modified once set."
 	// +kubebuilder:validation:MaxItems=2
 	// +kubebuilder:validation:MinItems=1
-	// +kubebuilder:validation:ListType=atomic
 	// +optional
 	// +listType=atomic
 	MachineNetwork []MachineNetworkEntry `json:"machineNetwork,omitempty"`
@@ -493,7 +513,7 @@ type NetworkingSpec struct {
 	ClusterNetwork []ClusterNetworkEntry `json:"clusterNetwork,omitempty"`
 
 	// serviceNetwork is the list of IP address pools for services.
-	// Defaults to ["172.31.0.0/16"].
+	// Defaults to [{cidr: "172.31.0.0/16"}].
 	// Currently only one entry is supported.
 	// This field is immutable.
 	//
@@ -503,7 +523,7 @@ type NetworkingSpec struct {
 	// +kubebuilder:validation:MinItems=1
 	// +optional
 	// +listType=atomic
-	ServiceNetwork []string `json:"serviceNetwork,omitempty"`
+	ServiceNetwork []ServiceNetworkEntry `json:"serviceNetwork,omitempty"`
 
 	// networkType specifies the SDN provider used for cluster networking.
 	// Defaults to OVNKubernetes. This field is immutable.
@@ -516,14 +536,18 @@ type NetworkingSpec struct {
 	NetworkType string `json:"networkType,omitempty"`
 }
 
+// CIDR is an IPv4 or IPv6 address block in CIDR notation, for example
+// 192.168.1.0/24 or 2001:db8::/64.
+// +kubebuilder:validation:XValidation:rule=`self.matches('^((\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2})$') || self.matches('^([0-9a-fA-F]{0,4}:){2,7}([0-9a-fA-F]{0,4})?/[0-9]{1,3}$')`,message="cidr must be a valid IPv4 or IPv6 CIDR notation (e.g., 192.168.1.0/24 or 2001:db8::/64)"
+type CIDR string
+
 // MachineNetworkEntry is a single IP address pool for machines.
 type MachineNetworkEntry struct {
 	// cidr is the IP block address pool for machines within the cluster.
 
 	// +required
 	// +kubebuilder:validation:MaxLength=43
-	// +kubebuilder:validation:XValidation:rule=`self.matches('^((\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2})$') || self.matches('^([0-9a-fA-F]{0,4}:){2,7}([0-9a-fA-F]{0,4})?/[0-9]{1,3}$')`,message="cidr must be a valid IPv4 or IPv6 CIDR notation (e.g., 192.168.1.0/24 or 2001:db8::/64)"
-	CIDR string `json:"cidr"`
+	CIDR CIDR `json:"cidr"`
 }
 
 // ClusterNetworkEntry is a single IP address pool for pods.
@@ -532,8 +556,7 @@ type ClusterNetworkEntry struct {
 
 	// +required
 	// +kubebuilder:validation:MaxLength=43
-	// +kubebuilder:validation:XValidation:rule=`self.matches('^((\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2})$') || self.matches('^([0-9a-fA-F]{0,4}:){2,7}([0-9a-fA-F]{0,4})?/[0-9]{1,3}$')`,message="cidr must be a valid IPv4 or IPv6 CIDR notation (e.g., 192.168.1.0/24 or 2001:db8::/64)"
-	CIDR string `json:"cidr"`
+	CIDR CIDR `json:"cidr"`
 
 	// hostPrefix is the prefix size to allocate to each node from the CIDR.
 	// For example, 24 would allocate 2^(32-24)=2^8=256 addresses to each node. If this
@@ -542,6 +565,15 @@ type ClusterNetworkEntry struct {
 
 	// +optional
 	HostPrefix int32 `json:"hostPrefix,omitempty"`
+}
+
+// ServiceNetworkEntry is a single IP address pool for services.
+type ServiceNetworkEntry struct {
+	// cidr is the IP block address pool for services within the cluster.
+
+	// +required
+	// +kubebuilder:validation:MaxLength=43
+	CIDR CIDR `json:"cidr"`
 }
 
 // DNSSpec specifies the DNS configuration for the cluster ingress.

@@ -331,14 +331,14 @@ func (c *Cluster) validateIAM(ctx context.Context, old *Cluster) error {
 }
 
 func (c *Cluster) validateIAMIdentity(nextIAM *ClusterIAMSpec) error {
-	if !wifWorkerEmail.MatchString(nextIAM.WorkerServiceAccount) || c.Spec.InfraID == "" || c.Spec.IssuerURL == "" || c.Spec.Platform.GCP.ProjectID == "" || c.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsRef == nil {
+	if !wifWorkerEmail.MatchString(nextIAM.WorkerServiceAccount) || c.Spec.InfraID == "" || c.Spec.IssuerURL == "" || c.Spec.Platform.GCP.ProjectID == "" || c.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails == nil {
 		return fmt.Errorf("IAM applications require an explicit installation identity, component accounts and default Compute worker account")
 	}
 	gcp := c.Spec.Platform.GCP
 	if !wifInfraID.MatchString(c.Spec.InfraID) || gcp.WorkloadIdentity.PoolID != c.Spec.InfraID+"-wi-pool" || gcp.WorkloadIdentity.ProviderID != c.Spec.InfraID+"-k8s-provider" || nextIAM.WorkerServiceAccount != gcp.WorkloadIdentity.ProjectNumber+"-compute@developer.gserviceaccount.com" {
 		return fmt.Errorf("IAM applications must use the installation's pool, provider and default Compute worker account")
 	}
-	identities := gcp.WorkloadIdentity.ServiceAccountsRef
+	identities := gcp.WorkloadIdentity.ServiceAccountsEmails
 	emails := map[string]string{"cloud-controller": identities.CloudControllerEmail, "cloud-network": identities.NetworkEmail, "ctrlplane-op": identities.ControlPlaneEmail, "gcp-pd-csi": identities.StorageEmail, "image-registry": identities.ImageRegistryEmail, "nodepool-mgmt": identities.NodePoolEmail}
 	for component, email := range emails {
 		if email != c.Spec.InfraID+"-"+component+"@"+gcp.ProjectID+".iam.gserviceaccount.com" {

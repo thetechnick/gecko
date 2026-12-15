@@ -235,7 +235,7 @@ func (r *Reconciler) manifestInput(cluster *privatev1.Cluster) (manifest.Input, 
 	}
 
 	// Extract platform fields.
-	var gcpProjectID, gcpRegion, gcpNetwork, gcpSubnet, gcpEndpointAccess string
+	var gcpProjectID, gcpRegion, gcpNetwork, gcpPSCSubnet, gcpEndpointAccess string
 	var wifProjectNumber, wifPoolID, wifProviderID string
 	var nodePoolEmail, controlPlaneEmail, cloudControllerEmail string
 	var storageEmail, imageRegistryEmail, networkEmail, ingressEmail string
@@ -243,13 +243,13 @@ func (r *Reconciler) manifestInput(cluster *privatev1.Cluster) (manifest.Input, 
 		gcpProjectID = gcp.ProjectID
 		gcpRegion = gcp.Region
 		gcpNetwork = gcp.Network
-		gcpSubnet = gcp.Subnet
+		gcpPSCSubnet = gcp.PrivateServiceConnectSubnet
 		gcpEndpointAccess = gcp.EndpointAccess
 		wif := gcp.WorkloadIdentity
 		wifProjectNumber = wif.ProjectNumber
 		wifPoolID = wif.PoolID
 		wifProviderID = wif.ProviderID
-		if sa := wif.ServiceAccountsRef; sa != nil {
+		if sa := wif.ServiceAccountsEmails; sa != nil {
 			nodePoolEmail = sa.NodePoolEmail
 			controlPlaneEmail = sa.ControlPlaneEmail
 			cloudControllerEmail = sa.CloudControllerEmail
@@ -269,37 +269,37 @@ func (r *Reconciler) manifestInput(cluster *privatev1.Cluster) (manifest.Input, 
 
 	// TODO: CreatedBy is not yet in the orlop ClusterSpec.
 	return manifest.Input{
-		ClusterID:                 string(cluster.UID),
-		ClusterName:               safeName,
-		Slug:                      cluster.Spec.Slug,
-		Generation:                cluster.Generation,
-		CreatedBy:                 cluster.Annotations[constants.AnnotationCreatedBy],
-		InfraID:                   cluster.Spec.InfraID,
-		IssuerURL:                 cluster.Spec.IssuerURL,
-		GCPProjectID:              gcpProjectID,
-		GCPRegion:                 gcpRegion,
-		GCPNetwork:                gcpNetwork,
-		GCPSubnet:                 gcpSubnet,
-		GCPEndpointAccess:         gcpEndpointAccess,
-		WIFProjectNumber:          wifProjectNumber,
-		WIFPoolID:                 wifPoolID,
-		WIFProviderID:             wifProviderID,
-		NodePoolEmail:             nodePoolEmail,
-		ControlPlaneEmail:         controlPlaneEmail,
-		CloudControllerEmail:      cloudControllerEmail,
-		StorageEmail:              storageEmail,
-		ImageRegistryEmail:        imageRegistryEmail,
-		NetworkEmail:              networkEmail,
-		IngressEmail:              ingressEmail,
-		IncludeIngressCertificate: ingress.includeCertificate,
-		IncludeDefaultIngressCert: ingress.includeDefaultCert,
-		ReleaseImage:              vr.ReleaseImage,
-		ReleaseChannel:            vr.CincinnatiChannel,
-		BaseDomain:                cluster.Status.PlacementResult.BaseDomain,
-		PullSecretStoreName:       r.pullSecretStoreName,
-		PullSecretGCPKey:          r.pullSecretGCPKey,
-		ResourceLabels:            r.customerLabels,
-		SpannerEtcd:               usesSpannerEtcd(cluster),
+		ClusterID:                      string(cluster.UID),
+		ClusterName:                    safeName,
+		Slug:                           cluster.Spec.Slug,
+		Generation:                     cluster.Generation,
+		CreatedBy:                      cluster.Annotations[constants.AnnotationCreatedBy],
+		InfraID:                        cluster.Spec.InfraID,
+		IssuerURL:                      cluster.Spec.IssuerURL,
+		GCPProjectID:                   gcpProjectID,
+		GCPRegion:                      gcpRegion,
+		GCPNetwork:                     gcpNetwork,
+		GCPPrivateServiceConnectSubnet: gcpPSCSubnet,
+		GCPEndpointAccess:              gcpEndpointAccess,
+		WIFProjectNumber:               wifProjectNumber,
+		WIFPoolID:                      wifPoolID,
+		WIFProviderID:                  wifProviderID,
+		NodePoolEmail:                  nodePoolEmail,
+		ControlPlaneEmail:              controlPlaneEmail,
+		CloudControllerEmail:           cloudControllerEmail,
+		StorageEmail:                   storageEmail,
+		ImageRegistryEmail:             imageRegistryEmail,
+		NetworkEmail:                   networkEmail,
+		IngressEmail:                   ingressEmail,
+		IncludeIngressCertificate:      ingress.includeCertificate,
+		IncludeDefaultIngressCert:      ingress.includeDefaultCert,
+		ReleaseImage:                   vr.ReleaseImage,
+		ReleaseChannel:                 vr.CincinnatiChannel,
+		BaseDomain:                     cluster.Status.PlacementResult.BaseDomain,
+		PullSecretStoreName:            r.pullSecretStoreName,
+		PullSecretGCPKey:               r.pullSecretGCPKey,
+		ResourceLabels:                 r.customerLabels,
+		SpannerEtcd:                    usesSpannerEtcd(cluster),
 	}, ingress
 }
 

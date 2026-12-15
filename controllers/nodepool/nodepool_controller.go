@@ -164,7 +164,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req reconcile.Request) (reco
 	var gcpRegion, gcpSubnet string
 	if gcp := cluster.Spec.Platform.GCP; gcp != nil {
 		gcpRegion = gcp.Region
-		gcpSubnet = gcp.Subnet
+		gcpSubnet = gcp.PrivateServiceConnectSubnet
 	}
 	if zone == "" && gcpRegion != "" {
 		zone = gcpRegion + "-a"

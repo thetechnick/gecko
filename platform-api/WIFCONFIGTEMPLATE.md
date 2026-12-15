@@ -17,7 +17,7 @@ separate Kubernetes CRD or a cloud IAM controller.
 - `spec.iam` contains typed naming, seven component identities, custom-role
   permissions, exact guest WIF subjects and exact-worker-SA actAs grants. The
   ingress component is contract-required but optional at the Cluster level:
-  `serviceAccountsRef.ingressEmail` is validated as installation-owned only
+  `serviceAccountsEmails.ingressEmail` is validated as installation-owned only
   when set, matching the opt-in Ingress capability.
 - `spec.verified` is the only eligibility assertion. Omission means false. It is
   mutable independently of the executable contract. Setting false prevents future

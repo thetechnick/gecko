@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -469,7 +470,7 @@ func clusterWithIngressEmail(projectID, email string) *Cluster {
 	c.Spec.Platform.GCP = &GCPClusterPlatform{
 		ProjectID: projectID,
 		WorkloadIdentity: WorkloadIdentitySpec{
-			ServiceAccountsRef: &ServiceAccountsRef{IngressEmail: &email},
+			ServiceAccountsEmails: &ServiceAccountsEmails{IngressEmail: &email},
 		},
 	}
 	return c
@@ -499,6 +500,96 @@ func TestClusterValidateCreate_IngressEmail(t *testing.T) {
 			}
 		})
 	}
+}
+
+const serviceAccountTestProject = "my-project-123"
+
+func clusterWithServiceAccountEmails(mutate func(*ServiceAccountsEmails)) *Cluster {
+	projectID := serviceAccountTestProject
+	c := validClusterWithWindow()
+	email := "ingress@" + projectID + ".iam.gserviceaccount.com"
+	emails := &ServiceAccountsEmails{
+		NodePoolEmail:        "nodepool@" + projectID + ".iam.gserviceaccount.com",
+		ControlPlaneEmail:    "controlplane@" + projectID + ".iam.gserviceaccount.com",
+		CloudControllerEmail: "cloudcontroller@" + projectID + ".iam.gserviceaccount.com",
+		StorageEmail:         "storage@" + projectID + ".iam.gserviceaccount.com",
+		ImageRegistryEmail:   "registry@" + projectID + ".iam.gserviceaccount.com",
+		NetworkEmail:         "network@" + projectID + ".iam.gserviceaccount.com",
+		IngressEmail:         &email,
+	}
+	if mutate != nil {
+		mutate(emails)
+	}
+	c.Spec.Platform.GCP = &GCPClusterPlatform{
+		ProjectID:        projectID,
+		WorkloadIdentity: WorkloadIdentitySpec{ServiceAccountsEmails: emails},
+	}
+	return c
+}
+
+func TestClusterValidateCreate_ServiceAccountEmailProject(t *testing.T) {
+	other := "other@other-project.iam.gserviceaccount.com"
+	for _, tc := range []struct {
+		name    string
+		mutate  func(*ServiceAccountsEmails)
+		wantErr string
+	}{
+		{name: "all in cluster project"},
+		{name: "nodePool", mutate: func(s *ServiceAccountsEmails) { s.NodePoolEmail = other }, wantErr: "nodePoolEmail"},
+		{name: "controlPlane", mutate: func(s *ServiceAccountsEmails) { s.ControlPlaneEmail = other }, wantErr: "controlPlaneEmail"},
+		{name: "cloudController", mutate: func(s *ServiceAccountsEmails) { s.CloudControllerEmail = other }, wantErr: "cloudControllerEmail"},
+		{name: "storage", mutate: func(s *ServiceAccountsEmails) { s.StorageEmail = other }, wantErr: "storageEmail"},
+		{name: "imageRegistry", mutate: func(s *ServiceAccountsEmails) { s.ImageRegistryEmail = other }, wantErr: "imageRegistryEmail"},
+		{name: "network", mutate: func(s *ServiceAccountsEmails) { s.NetworkEmail = other }, wantErr: "networkEmail"},
+		{name: "ingress", mutate: func(s *ServiceAccountsEmails) { s.IngressEmail = &other }, wantErr: "ingressEmail"},
+		{name: "project that merely ends the same", mutate: func(s *ServiceAccountsEmails) {
+			s.StorageEmail = "storage@not-my-project-123.iam.gserviceaccount.com"
+		}, wantErr: "storageEmail"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := clusterWithServiceAccountEmails(tc.mutate).ValidateCreate(t.Context())
+			if tc.wantErr == "" {
+				if err != nil {
+					t.Fatalf("ValidateCreate() error = %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("ValidateCreate() error = %v, want mention of %s", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestClusterValidateUpdate_ServiceAccountEmailProject verifies that updates
+// only revalidate emails they change, so a cluster accepted before the
+// project check existed still accepts controller status writes.
+func TestClusterValidateUpdate_ServiceAccountEmailProject(t *testing.T) {
+	legacy := func(s *ServiceAccountsEmails) { s.StorageEmail = "storage@other-project.iam.gserviceaccount.com" }
+
+	t.Run("unchanged legacy mismatch is allowed", func(t *testing.T) {
+		old := clusterWithServiceAccountEmails(legacy)
+		updated := old.DeepCopy()
+		updated.Labels = map[string]string{"touched": "true"}
+		if err := updated.ValidateUpdate(t.Context(), old); err != nil {
+			t.Fatalf("ValidateUpdate() error = %v", err)
+		}
+	})
+	t.Run("changed mismatching email is rejected", func(t *testing.T) {
+		old := clusterWithServiceAccountEmails(nil)
+		updated := clusterWithServiceAccountEmails(legacy)
+		if err := updated.ValidateUpdate(t.Context(), old); err == nil || !strings.Contains(err.Error(), "storageEmail") {
+			t.Fatalf("ValidateUpdate() error = %v, want storageEmail rejection", err)
+		}
+	})
+	t.Run("changed project revalidates unchanged emails", func(t *testing.T) {
+		old := clusterWithServiceAccountEmails(nil)
+		updated := old.DeepCopy()
+		updated.Spec.Platform.GCP.ProjectID = "other-project"
+		if err := updated.ValidateUpdate(t.Context(), old); err == nil {
+			t.Fatal("expected project change to revalidate service account emails")
+		}
+	})
 }
 
 func slugCluster(slug string) *Cluster {

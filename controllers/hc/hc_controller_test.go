@@ -248,10 +248,10 @@ func buildReadyCluster(clusterID, version string) *privatev1.Cluster {
 		Platform: privatev1.ClusterPlatformSpec{
 			Type: "GCP",
 			GCP: &privatev1.GCPClusterPlatform{
-				ProjectID: "my-project",
-				Region:    "us-central1",
-				Network:   "my-vpc",
-				Subnet:    "my-subnet",
+				ProjectID:                   "my-project",
+				Region:                      "us-central1",
+				Network:                     "my-vpc",
+				PrivateServiceConnectSubnet: "my-subnet",
 			},
 		},
 	}
@@ -1044,9 +1044,9 @@ func TestReconcile_StatusUpdateConflict_ReturnsNoError(t *testing.T) {
 	require.True(t, storeClient.statusWriter.called)
 }
 
-// TestReconcile_WithServiceAccountsRef verifies that WIF service account emails are
-// extracted from ServiceAccountsRef and passed through to the manifest build.
-func TestReconcile_WithServiceAccountsRef(t *testing.T) {
+// TestReconcile_WithServiceAccountsEmails verifies that WIF service account emails are
+// extracted from ServiceAccountsEmails and passed through to the manifest build.
+func TestReconcile_WithServiceAccountsEmails(t *testing.T) {
 	clusterID := "cluster-wif"
 	mcName := "mc-cluster-1"
 	groupKey := mustClusterGroupKey("hyperfleet", clusterID)
@@ -1056,7 +1056,7 @@ func TestReconcile_WithServiceAccountsRef(t *testing.T) {
 		ProjectNumber: "123456789",
 		PoolID:        "my-pool",
 		ProviderID:    "my-provider",
-		ServiceAccountsRef: &privatev1.ServiceAccountsRef{
+		ServiceAccountsEmails: &privatev1.ServiceAccountsEmails{
 			NodePoolEmail:        "nodepool@project.iam.gserviceaccount.com",
 			ControlPlaneEmail:    "cp@project.iam.gserviceaccount.com",
 			CloudControllerEmail: "cc@project.iam.gserviceaccount.com",

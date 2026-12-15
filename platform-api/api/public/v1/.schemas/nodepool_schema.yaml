@@ -87,6 +87,9 @@ properties:
                   rule: self.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
               networkTags:
                 items:
+                  maxLength: 63
+                  minLength: 1
+                  pattern: ^[a-z]([-a-z0-9]*[a-z0-9])?$
                   type: string
                 maxItems: 64
                 minItems: 1
@@ -112,9 +115,22 @@ properties:
                       maxLength: 63
                       minLength: 1
                       type: string
+                      x-kubernetes-validations:
+                      - message: key must start with a lowercase letter, contain only
+                          lowercase letters, digits, underscores, or hyphens, and
+                          end with a letter or digit
+                        rule: self.matches('^[a-z]([_a-z0-9-]{0,61}[a-z0-9])?$')
+                      - message: 'label keys starting with the reserved ''goog'' prefix
+                          are not allowed (exception: ''goog-partner-solution'')'
+                        rule: '!self.startsWith(''goog'') || self == ''goog-partner-solution'''
                     value:
                       maxLength: 63
                       type: string
+                      x-kubernetes-validations:
+                      - message: value must be empty or start with a lowercase letter,
+                          contain only lowercase letters, digits, underscores, or
+                          hyphens, and end with a lowercase letter or digit
+                        rule: self.matches('^$|^[a-z]([_a-z0-9-]{0,61}[a-z0-9])?$')
                   required:
                   - key
                   type: object

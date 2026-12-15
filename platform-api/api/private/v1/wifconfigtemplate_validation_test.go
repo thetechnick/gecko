@@ -218,7 +218,7 @@ func wifTestCluster(ref WIFConfigTemplateReference) *Cluster {
 	c.Spec.SafeName = DefaultSafeName(c.Name, c.UID)
 	c.Spec.InfraID = infra
 	c.Spec.IssuerURL = "https://issuer.example/" + infra
-	c.Spec.Platform = ClusterPlatformSpec{Type: "GCP", GCP: &GCPClusterPlatform{ProjectID: project, WorkloadIdentity: WorkloadIdentitySpec{ProjectNumber: "123456789", PoolID: infra + "-wi-pool", ProviderID: infra + "-k8s-provider", ServiceAccountsRef: &ServiceAccountsRef{NodePoolEmail: email("nodepool-mgmt"), ControlPlaneEmail: email("ctrlplane-op"), CloudControllerEmail: email("cloud-controller"), StorageEmail: email("gcp-pd-csi"), ImageRegistryEmail: email("image-registry"), NetworkEmail: email("cloud-network")}}, IAM: &ClusterIAMSpec{WorkerServiceAccount: "123456789-compute@developer.gserviceaccount.com", TemplateApplications: []WIFConfigTemplateReference{ref}}}}
+	c.Spec.Platform = ClusterPlatformSpec{Type: "GCP", GCP: &GCPClusterPlatform{ProjectID: project, WorkloadIdentity: WorkloadIdentitySpec{ProjectNumber: "123456789", PoolID: infra + "-wi-pool", ProviderID: infra + "-k8s-provider", ServiceAccountsEmails: &ServiceAccountsEmails{NodePoolEmail: email("nodepool-mgmt"), ControlPlaneEmail: email("ctrlplane-op"), CloudControllerEmail: email("cloud-controller"), StorageEmail: email("gcp-pd-csi"), ImageRegistryEmail: email("image-registry"), NetworkEmail: email("cloud-network")}}, IAM: &ClusterIAMSpec{WorkerServiceAccount: "123456789-compute@developer.gserviceaccount.com", TemplateApplications: []WIFConfigTemplateReference{ref}}}}
 	return c
 }
 
@@ -309,7 +309,7 @@ func TestClusterIAMApplications(t *testing.T) {
 			c.Spec.Platform.GCP.IAM.WorkerServiceAccount = "987-compute@developer.gserviceaccount.com"
 		},
 		func(c *Cluster) {
-			c.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsRef.NodePoolEmail = "foreign@example.com"
+			c.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails.NodePoolEmail = "foreign@example.com"
 		},
 	} {
 		c := old.DeepCopy()
@@ -345,12 +345,12 @@ func TestClusterIAMIngressIdentity(t *testing.T) {
 	}
 	owned := "iam-new-1-ingress-op@test-project.iam.gserviceaccount.com"
 	withIngress := base.DeepCopy()
-	withIngress.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsRef.IngressEmail = &owned
+	withIngress.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails.IngressEmail = &owned
 	if err := withIngress.ValidateCreate(t.Context()); err != nil {
 		t.Fatalf("installation-owned ingress email rejected: %v", err)
 	}
 	foreign := withIngress.DeepCopy()
-	*foreign.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsRef.IngressEmail = "customer-chosen@test-project.iam.gserviceaccount.com"
+	*foreign.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails.IngressEmail = "customer-chosen@test-project.iam.gserviceaccount.com"
 	if err := foreign.ValidateCreate(t.Context()); err == nil {
 		t.Fatal("foreign ingress email accepted for an IAM application")
 	}

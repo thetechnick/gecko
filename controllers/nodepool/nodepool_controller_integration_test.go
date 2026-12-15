@@ -162,7 +162,7 @@ func TestIntegration_NodePool_ApplyAndStatusReadback(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, np.Spec.Platform.GCP.MachineType, gcp["machineType"])
 	require.Equal(t, np.Spec.Platform.GCP.Zone, gcp["zone"])
-	require.Equal(t, cluster.Spec.Platform.GCP.Subnet, gcp["subnet"])
+	require.Equal(t, cluster.Spec.Platform.GCP.PrivateServiceConnectSubnet, gcp["subnet"])
 
 	configRefs, ok := manifestSpec["config"].([]any)
 	require.True(t, ok)

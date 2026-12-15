@@ -580,13 +580,13 @@ func clusterForMaintenanceAPITest() publicv1.Cluster {
 			Platform: publicv1.ClusterPlatformSpec{
 				Type: "GCP",
 				GCP: &publicv1.GCPClusterPlatform{
-					ProjectID: "customer-project", Region: "us-central1", Network: "test-network", Subnet: "test-subnet",
+					ProjectID: "customer-project", Region: "us-central1", Network: "test-network", PrivateServiceConnectSubnet: "test-subnet",
 					WorkloadIdentity: publicv1.WorkloadIdentitySpec{
 						PoolID: "test-pool", ProjectNumber: "123456789012", ProviderID: "test-provider",
-						ServiceAccountsRef: &publicv1.ServiceAccountsRef{
-							NodePoolEmail: "nodepool@example.iam.gserviceaccount.com", ControlPlaneEmail: "controlplane@example.iam.gserviceaccount.com",
-							CloudControllerEmail: "cloudcontroller@example.iam.gserviceaccount.com", ImageRegistryEmail: "registry@example.iam.gserviceaccount.com",
-							NetworkEmail: "network@example.iam.gserviceaccount.com", StorageEmail: "storage@example.iam.gserviceaccount.com",
+						ServiceAccountsEmails: &publicv1.ServiceAccountsEmails{
+							NodePoolEmail: "nodepool@customer-project.iam.gserviceaccount.com", ControlPlaneEmail: "controlplane@customer-project.iam.gserviceaccount.com",
+							CloudControllerEmail: "cloudcontroller@customer-project.iam.gserviceaccount.com", ImageRegistryEmail: "registry@customer-project.iam.gserviceaccount.com",
+							NetworkEmail: "network@customer-project.iam.gserviceaccount.com", StorageEmail: "storage@customer-project.iam.gserviceaccount.com",
 						},
 					},
 				},

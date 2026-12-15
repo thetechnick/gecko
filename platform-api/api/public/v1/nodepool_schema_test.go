@@ -76,6 +76,50 @@ func TestNodePoolSchemaOmittedVersion(t *testing.T) {
 	}
 }
 
+func TestNodePoolSchemaNetworkTags(t *testing.T) {
+	processor := newSchemaProcessor(t, NodePoolSchemaYAML)
+	withTag := func(tag string) map[string]any {
+		object := nodePoolAsMap(t, "stable")
+		gcp := object["spec"].(map[string]any)["platform"].(map[string]any)["gcp"].(map[string]any)
+		gcp["networkTags"] = []any{tag}
+		return object
+	}
+	for _, tag := range []string{"web", "web-tier", "a", "tier1", strings.Repeat("a", 63)} {
+		t.Run("accept-"+tag, func(t *testing.T) {
+			if errs := processor.Process(t.Context(), withTag(tag), nil); len(errs) > 0 {
+				t.Fatalf("expected networkTag %q to pass schema validation, got: %v", tag, errs)
+			}
+		})
+	}
+	for _, tag := range []string{"", "Web", "1web", "web-", "web_tier", "web tier", strings.Repeat("a", 64)} {
+		t.Run("reject-"+tag, func(t *testing.T) {
+			if errs := processor.Process(t.Context(), withTag(tag), nil); len(errs) == 0 {
+				t.Fatalf("expected networkTag %q to fail schema validation", tag)
+			}
+		})
+	}
+}
+
+func TestNodePoolSchemaResourceLabels(t *testing.T) {
+	processor := newSchemaProcessor(t, NodePoolSchemaYAML)
+	withLabel := func(key, value string) map[string]any {
+		object := nodePoolAsMap(t, "stable")
+		gcp := object["spec"].(map[string]any)["platform"].(map[string]any)["gcp"].(map[string]any)
+		gcp["resourceLabels"] = []any{map[string]any{"key": key, "value": value}}
+		return object
+	}
+	for _, label := range [][2]string{{"env", "prod"}, {"env", ""}, {"goog-partner-solution", "partner"}} {
+		if errs := processor.Process(t.Context(), withLabel(label[0], label[1]), nil); len(errs) > 0 {
+			t.Fatalf("expected label %q=%q to pass schema validation, got: %v", label[0], label[1], errs)
+		}
+	}
+	for _, label := range [][2]string{{"Env", "prod"}, {"goog-foo", "x"}, {"env", "Prod"}, {"env-", "x"}} {
+		if errs := processor.Process(t.Context(), withLabel(label[0], label[1]), nil); len(errs) == 0 {
+			t.Fatalf("expected label %q=%q to fail schema validation", label[0], label[1])
+		}
+	}
+}
+
 func nodePoolAsMap(t *testing.T, group string) map[string]any {
 	t.Helper()
 	return objectAsMap(t, NodePool{

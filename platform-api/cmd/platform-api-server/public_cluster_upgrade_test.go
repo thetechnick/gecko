@@ -31,12 +31,12 @@ func TestPublicAPIClusterUpgradeValidatesStoredRelease(t *testing.T) {
 	cluster.Spec.Release.Version = "4.22.19"
 	cluster.Spec.Release.ChannelGroup = "stable"
 	cluster.Spec.Platform.GCP = &privatev1.GCPClusterPlatform{
-		ProjectID: "customer-project", Region: "us-central1", Network: "network", Subnet: "subnet",
+		ProjectID: "customer-project", Region: "us-central1", Network: "network", PrivateServiceConnectSubnet: "subnet",
 		WorkloadIdentity: privatev1.WorkloadIdentitySpec{PoolID: "pool", ProjectNumber: "123456789", ProviderID: "provider",
-			ServiceAccountsRef: &privatev1.ServiceAccountsRef{
-				NodePoolEmail: "nodepool@example.iam.gserviceaccount.com", ControlPlaneEmail: "control@example.iam.gserviceaccount.com",
-				CloudControllerEmail: "cloud@example.iam.gserviceaccount.com", StorageEmail: "storage@example.iam.gserviceaccount.com",
-				ImageRegistryEmail: "registry@example.iam.gserviceaccount.com", NetworkEmail: "network@example.iam.gserviceaccount.com",
+			ServiceAccountsEmails: &privatev1.ServiceAccountsEmails{
+				NodePoolEmail: "nodepool@customer-project.iam.gserviceaccount.com", ControlPlaneEmail: "control@customer-project.iam.gserviceaccount.com",
+				CloudControllerEmail: "cloudcontroller@customer-project.iam.gserviceaccount.com", StorageEmail: "storage@customer-project.iam.gserviceaccount.com",
+				ImageRegistryEmail: "registry@customer-project.iam.gserviceaccount.com", NetworkEmail: "network@customer-project.iam.gserviceaccount.com",
 			},
 		},
 	}

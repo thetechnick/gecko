@@ -125,7 +125,7 @@ Reconciles `Cluster` resources. Builds and applies HostedCluster manifests to th
 
 Builds HyperShift HostedCluster manifests from the cluster spec (GCP platform fields, workload identity, service accounts, networking) and applies them via the transport layer. Tracks `ResourcesApplied`, `HostedClusterAvailable`, and `ApiCertificateReady` conditions.
 
-**Ingress capability.** Ingress is enabled only when `spec.platform.gcp.workloadIdentity.serviceAccountsRef.ingressEmail` is set. HyperShift treats `spec.capabilities` as immutable, so existing clusters (no ingress email) keep `Ingress` in the disabled list and are not changed. An Ingress-enabled cluster also gets `spec.platform.gcp.delegation.acmeChallengeTarget` pointing at `_acme-challenge.ingress.<cluster>-<slug>.<baseDomain>`, which lets the management-cluster cert-manager solve the `*.apps` DNS-01 challenge through the control plane operator's CNAME.
+**Ingress capability.** Ingress is enabled only when `spec.platform.gcp.workloadIdentity.serviceAccountsEmails.ingressEmail` is set. HyperShift treats `spec.capabilities` as immutable, so existing clusters (no ingress email) keep `Ingress` in the disabled list and are not changed. An Ingress-enabled cluster also gets `spec.platform.gcp.delegation.acmeChallengeTarget` pointing at `_acme-challenge.ingress.<cluster>-<slug>.<baseDomain>`, which lets the management-cluster cert-manager solve the `*.apps` DNS-01 challenge through the control plane operator's CNAME.
 
 **Ingress default certificate.** The certificate is staged:
 1. The HostedCluster is created with Ingress enabled and the ACME delegation target, but no certificate.

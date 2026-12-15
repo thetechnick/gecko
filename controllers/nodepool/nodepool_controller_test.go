@@ -273,8 +273,8 @@ func testCluster(placementReady, hcAvailable bool) *privatev1.Cluster {
 		Platform: privatev1.ClusterPlatformSpec{
 			Type: "GCP",
 			GCP: &privatev1.GCPClusterPlatform{
-				Subnet: "my-subnet",
-				Region: "us-central1",
+				PrivateServiceConnectSubnet: "my-subnet",
+				Region:                      "us-central1",
 			},
 		},
 	}

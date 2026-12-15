@@ -130,6 +130,9 @@ properties:
               description: ClusterNetworkEntry is a single IP address pool for pods.
               properties:
                 cidr:
+                  description: |-
+                    CIDR is an IPv4 or IPv6 address block in CIDR notation, for example
+                    192.168.1.0/24 or 2001:db8::/64.
                   maxLength: 43
                   type: string
                   x-kubernetes-validations:
@@ -155,6 +158,9 @@ properties:
               description: MachineNetworkEntry is a single IP address pool for machines.
               properties:
                 cidr:
+                  description: |-
+                    CIDR is an IPv4 or IPv6 address block in CIDR notation, for example
+                    192.168.1.0/24 or 2001:db8::/64.
                   maxLength: 43
                   type: string
                   x-kubernetes-validations:
@@ -183,7 +189,22 @@ properties:
               rule: self == oldSelf
           serviceNetwork:
             items:
-              type: string
+              description: ServiceNetworkEntry is a single IP address pool for services.
+              properties:
+                cidr:
+                  description: |-
+                    CIDR is an IPv4 or IPv6 address block in CIDR notation, for example
+                    192.168.1.0/24 or 2001:db8::/64.
+                  maxLength: 43
+                  type: string
+                  x-kubernetes-validations:
+                  - message: cidr must be a valid IPv4 or IPv6 CIDR notation (e.g.,
+                      192.168.1.0/24 or 2001:db8::/64)
+                    rule: self.matches('^((\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2})$') ||
+                      self.matches('^([0-9a-fA-F]{0,4}:){2,7}([0-9a-fA-F]{0,4})?/[0-9]{1,3}$')
+              required:
+              - cidr
+              type: object
             maxItems: 1
             minItems: 1
             type: array
@@ -256,6 +277,17 @@ properties:
                     lowercase letter, contain only lowercase letters, digits, or hyphens,
                     and end with a letter or digit'
                   rule: self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')
+              privateServiceConnectSubnet:
+                maxLength: 63
+                minLength: 1
+                type: string
+                x-kubernetes-validations:
+                - message: privateServiceConnectSubnet is immutable
+                  rule: self == oldSelf
+                - message: 'privateServiceConnectSubnet must be a valid GCP subnet
+                    name: start with a lowercase letter, contain only lowercase letters,
+                    digits, or hyphens, and end with a letter or digit'
+                  rule: self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')
               projectID:
                 maxLength: 30
                 minLength: 6
@@ -284,9 +316,22 @@ properties:
                       maxLength: 63
                       minLength: 1
                       type: string
+                      x-kubernetes-validations:
+                      - message: key must start with a lowercase letter, contain only
+                          lowercase letters, digits, underscores, or hyphens, and
+                          end with a letter or digit
+                        rule: self.matches('^[a-z]([_a-z0-9-]{0,61}[a-z0-9])?$')
+                      - message: 'label keys starting with the reserved ''goog'' prefix
+                          are not allowed (exception: ''goog-partner-solution'')'
+                        rule: '!self.startsWith(''goog'') || self == ''goog-partner-solution'''
                     value:
                       maxLength: 63
                       type: string
+                      x-kubernetes-validations:
+                      - message: value must be empty or start with a lowercase letter,
+                          contain only lowercase letters, digits, underscores, or
+                          hyphens, and end with a lowercase letter or digit
+                        rule: self.matches('^$|^[a-z]([_a-z0-9-]{0,61}[a-z0-9])?$')
                   required:
                   - key
                   type: object
@@ -296,17 +341,6 @@ properties:
                 x-kubernetes-list-map-keys:
                 - key
                 x-kubernetes-list-type: map
-              subnet:
-                maxLength: 63
-                minLength: 1
-                type: string
-                x-kubernetes-validations:
-                - message: subnet is immutable
-                  rule: self == oldSelf
-                - message: 'subnet must be a valid GCP subnet name: start with a lowercase
-                    letter, contain only lowercase letters, digits, or hyphens, and
-                    end with a letter or digit'
-                  rule: self.matches('^[a-z]([-a-z0-9]*[a-z0-9])?$')
               workloadIdentity:
                 description: WorkloadIdentitySpec defines Workload Identity Federation
                   for the cluster.
@@ -346,29 +380,41 @@ properties:
                       rule: '!self.startsWith(''gcp-'')'
                     - message: providerID is immutable
                       rule: self == oldSelf
-                  serviceAccountsRef:
+                  serviceAccountsEmails:
                     description: |-
-                      ServiceAccountsRef holds the Google Service Account email addresses required
+                      ServiceAccountsEmails holds the Google Service Account email addresses required
                       for the various operators running inside the hosted cluster.
                     properties:
                       cloudControllerEmail:
                         maxLength: 85
+                        minLength: 37
                         type: string
                         x-kubernetes-validations:
                         - message: cloudControllerEmail is immutable
                           rule: self == oldSelf
+                        - message: 'cloudControllerEmail must be a valid GCP service
+                            account email (format: name@project.iam.gserviceaccount.com)'
+                          rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                       controlPlaneEmail:
                         maxLength: 85
+                        minLength: 37
                         type: string
                         x-kubernetes-validations:
                         - message: controlPlaneEmail is immutable
                           rule: self == oldSelf
+                        - message: 'controlPlaneEmail must be a valid GCP service
+                            account email (format: name@project.iam.gserviceaccount.com)'
+                          rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                       imageRegistryEmail:
                         maxLength: 85
+                        minLength: 37
                         type: string
                         x-kubernetes-validations:
                         - message: imageRegistryEmail is immutable
                           rule: self == oldSelf
+                        - message: 'imageRegistryEmail must be a valid GCP service
+                            account email (format: name@project.iam.gserviceaccount.com)'
+                          rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                       ingressEmail:
                         maxLength: 85
                         minLength: 37
@@ -381,22 +427,34 @@ properties:
                           rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                       networkEmail:
                         maxLength: 85
+                        minLength: 37
                         type: string
                         x-kubernetes-validations:
                         - message: networkEmail is immutable
                           rule: self == oldSelf
+                        - message: 'networkEmail must be a valid GCP service account
+                            email (format: name@project.iam.gserviceaccount.com)'
+                          rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                       nodePoolEmail:
                         maxLength: 85
+                        minLength: 37
                         type: string
                         x-kubernetes-validations:
                         - message: nodePoolEmail is immutable
                           rule: self == oldSelf
+                        - message: 'nodePoolEmail must be a valid GCP service account
+                            email (format: name@project.iam.gserviceaccount.com)'
+                          rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                       storageEmail:
                         maxLength: 85
+                        minLength: 37
                         type: string
                         x-kubernetes-validations:
                         - message: storageEmail is immutable
                           rule: self == oldSelf
+                        - message: 'storageEmail must be a valid GCP service account
+                            email (format: name@project.iam.gserviceaccount.com)'
+                          rule: self.matches('^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$')
                     required:
                     - cloudControllerEmail
                     - controlPlaneEmail
@@ -409,16 +467,16 @@ properties:
                 - poolID
                 - projectNumber
                 - providerID
-                - serviceAccountsRef
+                - serviceAccountsEmails
                 type: object
                 x-kubernetes-validations:
                 - message: workloadIdentity is immutable
                   rule: self == oldSelf
             required:
             - network
+            - privateServiceConnectSubnet
             - projectID
             - region
-            - subnet
             - workloadIdentity
             type: object
           type:

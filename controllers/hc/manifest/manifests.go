@@ -12,40 +12,40 @@ import (
 
 // Input holds all parameters needed to build the HC manifests.
 type Input struct {
-	ClusterID                    string
-	ClusterName                  string // bounded internal HostedCluster name
-	Generation                   int64
-	CreatedBy                    string
-	InfraID                      string
-	IssuerURL                    string
-	GCPProjectID                 string
-	GCPRegion                    string
-	GCPNetwork                   string
-	GCPSubnet                    string
-	GCPEndpointAccess            string // default: "Private"
-	WIFProjectNumber             string
-	WIFPoolID                    string
-	WIFProviderID                string
-	NodePoolEmail                string
-	ControlPlaneEmail            string
-	CloudControllerEmail         string
-	StorageEmail                 string
-	ImageRegistryEmail           string
-	NetworkEmail                 string
-	IngressEmail                 string // non-empty enables the Ingress capability
-	IncludeIngressCertificate    bool   // add the ingress default Certificate once the ACME CNAME exists
-	IncludeDefaultIngressCert    bool   // reference the ingress Certificate from the HostedCluster once it is ready
-	ReleaseImage                 string
-	ReleaseChannel               string
-	BaseDomain                   string
-	PullSecretStoreName          string            // default: "gcp-secret-manager"
-	PullSecretGCPKey             string            // default: "default-openshift-pull-secret"
-	ControllerAvailabilityPolicy string            // default: "HighlyAvailable"
-	CPOImage                     string            // optional — set CPO annotation if non-empty
-	CAPGImage                    string            // optional — set CAPG annotation if non-empty
-	Slug                         string            // allocated by the slug-controller into spec.slug; the "user" fallback in Build is transitional
-	ResourceLabels               map[string]string // optional — sets spec.platform.gcp.resourceLabels on the HostedCluster CR
-	SpannerEtcd                  bool              // opt the HostedCluster in to socketcd's Spanner-backed Unmanaged etcd; immutable once created
+	ClusterID                      string
+	ClusterName                    string // bounded internal HostedCluster name
+	Generation                     int64
+	CreatedBy                      string
+	InfraID                        string
+	IssuerURL                      string
+	GCPProjectID                   string
+	GCPRegion                      string
+	GCPNetwork                     string
+	GCPPrivateServiceConnectSubnet string
+	GCPEndpointAccess              string // default: "Private"
+	WIFProjectNumber               string
+	WIFPoolID                      string
+	WIFProviderID                  string
+	NodePoolEmail                  string
+	ControlPlaneEmail              string
+	CloudControllerEmail           string
+	StorageEmail                   string
+	ImageRegistryEmail             string
+	NetworkEmail                   string
+	IngressEmail                   string // non-empty enables the Ingress capability
+	IncludeIngressCertificate      bool   // add the ingress default Certificate once the ACME CNAME exists
+	IncludeDefaultIngressCert      bool   // reference the ingress Certificate from the HostedCluster once it is ready
+	ReleaseImage                   string
+	ReleaseChannel                 string
+	BaseDomain                     string
+	PullSecretStoreName            string            // default: "gcp-secret-manager"
+	PullSecretGCPKey               string            // default: "default-openshift-pull-secret"
+	ControllerAvailabilityPolicy   string            // default: "HighlyAvailable"
+	CPOImage                       string            // optional — set CPO annotation if non-empty
+	CAPGImage                      string            // optional — set CAPG annotation if non-empty
+	Slug                           string            // allocated by the slug-controller into spec.slug; the "user" fallback in Build is transitional
+	ResourceLabels                 map[string]string // optional — sets spec.platform.gcp.resourceLabels on the HostedCluster CR
+	SpannerEtcd                    bool              // opt the HostedCluster in to socketcd's Spanner-backed Unmanaged etcd; immutable once created
 }
 
 // Build constructs raw JSON bytes for each manifest resource from the given input.
@@ -544,7 +544,7 @@ func buildGCPPlatform(input Input) map[string]any {
 				"name": input.GCPNetwork,
 			},
 			"privateServiceConnectSubnet": map[string]any{
-				"name": input.GCPSubnet,
+				"name": input.GCPPrivateServiceConnectSubnet,
 			},
 		},
 		"endpointAccess": input.GCPEndpointAccess,

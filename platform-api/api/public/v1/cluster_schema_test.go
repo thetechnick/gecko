@@ -60,7 +60,7 @@ func TestClusterSchemaIngressEmail(t *testing.T) {
 	processor := newClusterSchemaProcessor(t)
 	clusterWithEmail := func(email string) map[string]any {
 		cluster := validCluster("5.0.0-ec.6")
-		cluster.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsRef.IngressEmail = &email
+		cluster.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails.IngressEmail = &email
 		return clusterAsMap(t, cluster)
 	}
 	// A well-formed email and an omitted field both pass.
@@ -100,7 +100,7 @@ func TestClusterSchemaIngressEmailImmutability(t *testing.T) {
 	processor := newClusterSchemaProcessor(t)
 	clusterWithEmail := func(email string) map[string]any {
 		cluster := validCluster("5.0.0-ec.6")
-		cluster.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsRef.IngressEmail = &email
+		cluster.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails.IngressEmail = &email
 		return clusterAsMap(t, cluster)
 	}
 	withoutEmail := func() map[string]any {
@@ -121,6 +121,124 @@ func TestClusterSchemaIngressEmailImmutability(t *testing.T) {
 				t.Fatalf("expected %s of ingressEmail to be rejected", tc.name)
 			}
 		})
+	}
+}
+
+func TestClusterSchemaServiceAccountEmailFormat(t *testing.T) {
+	processor := newClusterSchemaProcessor(t)
+	setters := map[string]func(*ServiceAccountsEmails, string){
+		"nodePoolEmail":        func(s *ServiceAccountsEmails, v string) { s.NodePoolEmail = v },
+		"controlPlaneEmail":    func(s *ServiceAccountsEmails, v string) { s.ControlPlaneEmail = v },
+		"cloudControllerEmail": func(s *ServiceAccountsEmails, v string) { s.CloudControllerEmail = v },
+		"storageEmail":         func(s *ServiceAccountsEmails, v string) { s.StorageEmail = v },
+		"imageRegistryEmail":   func(s *ServiceAccountsEmails, v string) { s.ImageRegistryEmail = v },
+		"networkEmail":         func(s *ServiceAccountsEmails, v string) { s.NetworkEmail = v },
+	}
+	for field, set := range setters {
+		for _, email := range []string{
+			"",
+			"short@test-project.iam.gserviceaccount.com",
+			"Upper-case@test-project.iam.gserviceaccount.com",
+			"user@example.com",
+			"user name@test-project.iam.gserviceaccount.com",
+			"service-account@test-project.iam.gserviceaccount.comm",
+		} {
+			t.Run("reject-"+field+"-"+email, func(t *testing.T) {
+				cluster := validCluster("5.0.0-ec.6")
+				set(cluster.Spec.Platform.GCP.WorkloadIdentity.ServiceAccountsEmails, email)
+				errs := processor.Process(context.Background(), clusterAsMap(t, cluster), nil)
+				if len(errs) == 0 || !strings.Contains(errs.ToAggregate().Error(), field) {
+					t.Fatalf("expected %s %q to fail schema validation, got: %v", field, email, errs)
+				}
+			})
+		}
+	}
+}
+
+func TestClusterSchemaResourceLabels(t *testing.T) {
+	processor := newClusterSchemaProcessor(t)
+	withLabel := func(key, value string) map[string]any {
+		cluster := validCluster("5.0.0-ec.6")
+		cluster.Spec.Platform.GCP.ResourceLabels = []GCPResourceLabel{{Key: key, Value: value}}
+		return clusterAsMap(t, cluster)
+	}
+	for _, label := range [][2]string{
+		{"env", "prod"},
+		{"env", ""},
+		{"a", "b"},
+		{"team_name-1", "blue_green-2"},
+		{"goog-partner-solution", "partner"},
+		{strings.Repeat("a", 63), strings.Repeat("b", 63)},
+	} {
+		t.Run("accept-"+label[0]+"="+label[1], func(t *testing.T) {
+			if errs := processor.Process(context.Background(), withLabel(label[0], label[1]), nil); len(errs) > 0 {
+				t.Fatalf("expected label %q=%q to pass schema validation, got: %v", label[0], label[1], errs)
+			}
+		})
+	}
+	for _, label := range [][2]string{
+		{"Env", "prod"},
+		{"1env", "prod"},
+		{"env-", "prod"},
+		{"env_", "prod"},
+		{"en v", "prod"},
+		{"goog-foo", "x"},
+		{"google", "x"},
+		{"", "x"},
+		{strings.Repeat("a", 64), "x"},
+		{"env", "Prod"},
+		{"env", "1prod"},
+		{"env", "prod-"},
+		{"env", strings.Repeat("b", 64)},
+	} {
+		t.Run("reject-"+label[0]+"="+label[1], func(t *testing.T) {
+			if errs := processor.Process(context.Background(), withLabel(label[0], label[1]), nil); len(errs) == 0 {
+				t.Fatalf("expected label %q=%q to fail schema validation", label[0], label[1])
+			}
+		})
+	}
+}
+
+func TestClusterSchemaNetworkCIDRs(t *testing.T) {
+	processor := newClusterSchemaProcessor(t)
+	networking := func(cidr CIDR) map[string]map[string]any {
+		return map[string]map[string]any{
+			"machineNetwork": {"networking": NetworkingSpec{MachineNetwork: []MachineNetworkEntry{{CIDR: cidr}}}},
+			"clusterNetwork": {"networking": NetworkingSpec{ClusterNetwork: []ClusterNetworkEntry{{CIDR: cidr}}}},
+			"serviceNetwork": {"networking": NetworkingSpec{ServiceNetwork: []ServiceNetworkEntry{{CIDR: cidr}}}},
+		}
+	}
+	for name, variants := range map[string][]CIDR{
+		"accept": {"10.0.0.0/16", "172.31.0.0/16", "192.168.1.0/24", "2001:db8::/64", "fd00::/8"},
+		"reject": {"", "10.0.0.0", "not-a-cidr", "10.0.0.0/16 ", "10.0.0/16", "2001:db8::", CIDR(strings.Repeat("1", 44) + "/8")},
+	} {
+		for _, cidr := range variants {
+			for list, variant := range networking(cidr) {
+				t.Run(name+"-"+list+"-"+string(cidr), func(t *testing.T) {
+					cluster := validCluster("5.0.0-ec.6")
+					cluster.Spec.Networking = variant["networking"].(NetworkingSpec)
+					errs := processor.Process(context.Background(), clusterAsMap(t, cluster), nil)
+					if name == "accept" && len(errs) > 0 {
+						t.Fatalf("expected %s cidr %q to pass schema validation, got: %v", list, cidr, errs)
+					}
+					if name == "reject" && len(errs) == 0 {
+						t.Fatalf("expected %s cidr %q to fail schema validation", list, cidr)
+					}
+				})
+			}
+		}
+	}
+}
+
+// TestClusterSchemaServiceNetworkRejectsBareStrings pins the serviceNetwork
+// wire format: entries are objects with a cidr field, matching machineNetwork
+// and clusterNetwork. The former bare-string form is no longer accepted.
+func TestClusterSchemaServiceNetworkRejectsBareStrings(t *testing.T) {
+	processor := newClusterSchemaProcessor(t)
+	object := clusterAsMap(t, validCluster("5.0.0-ec.6"))
+	object["spec"].(map[string]any)["networking"] = map[string]any{"serviceNetwork": []any{"172.31.0.0/16"}}
+	if errs := processor.Process(context.Background(), object, nil); len(errs) == 0 {
+		t.Fatal("expected bare-string serviceNetwork entry to fail schema validation")
 	}
 }
 
@@ -163,15 +281,15 @@ func validCluster(version string) Cluster {
 			Platform: ClusterPlatformSpec{
 				Type: "GCP",
 				GCP: &GCPClusterPlatform{
-					ProjectID: "test-project",
-					Region:    "us-central1",
-					Network:   "test-network",
-					Subnet:    "test-subnet",
+					ProjectID:                   "test-project",
+					Region:                      "us-central1",
+					Network:                     "test-network",
+					PrivateServiceConnectSubnet: "test-subnet",
 					WorkloadIdentity: WorkloadIdentitySpec{
 						PoolID:        "test-pool",
 						ProjectNumber: "123456789",
 						ProviderID:    "test-provider",
-						ServiceAccountsRef: &ServiceAccountsRef{
+						ServiceAccountsEmails: &ServiceAccountsEmails{
 							NodePoolEmail:        "nodepool@test-project.iam.gserviceaccount.com",
 							ControlPlaneEmail:    "control-plane@test-project.iam.gserviceaccount.com",
 							CloudControllerEmail: "cloud-controller@test-project.iam.gserviceaccount.com",

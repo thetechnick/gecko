@@ -26,7 +26,7 @@ func ingressSpecEnabled(cluster *privatev1.Cluster) bool {
 	if gcp == nil {
 		return false
 	}
-	ref := gcp.WorkloadIdentity.ServiceAccountsRef
+	ref := gcp.WorkloadIdentity.ServiceAccountsEmails
 	return ref != nil && ref.IngressEmail != nil
 }
 
